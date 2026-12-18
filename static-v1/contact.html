@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact &amp; Enquiries | Decor House</title>
+  <meta name="description" content="Visit our showroom, call us, or send an enquiry on WhatsApp. Retail, wholesale and event orders.">
+  <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Manrope:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+<main>
+  <section class="page-hero" data-theme="dark" style="min-height:55vh">
+    <figure class="slot bg" data-slot="contact-hero" data-size="2560×1440" data-art="bulb" data-alt="" data-eager></figure>
+    <p class="crumbs"><a href="index.html">Home</a> / Contact</p>
+    <h1 class="h1" data-split>Let's talk light</h1>
+    <p class="tag">Send an enquiry and we'll reply on WhatsApp, usually within a few hours.</p>
+  </section>
+
+  <section class="wrap contact-grid" data-theme="dark">
+    <form class="form" id="enquiry" novalidate>
+      <h2 class="h2" id="bulk">Send an enquiry</h2>
+      <div class="row">
+        <label>Name<input name="name" autocomplete="name" required></label>
+        <label>Phone<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required pattern="[0-9+\s-]{8,15}"></label>
+      </div>
+      <div class="row">
+        <label>City<input name="city" autocomplete="address-level2"></label>
+        <label>Interested in<select name="interest" id="interest"></select></label>
+      </div>
+      <label>Message<textarea name="message" rows="4" placeholder="Sizes, quantities, room photos, event date…"></textarea></label>
+      <label class="check"><input type="checkbox" name="bulk"> This is a bulk / dealer / event order</label>
+      <button class="btn btn-primary" type="submit">Send on WhatsApp</button>
+      <p class="note" id="form-note" aria-live="polite">Opens WhatsApp with your message ready to send.</p>
+    </form>
+
+    <div class="info-card">
+      <figure class="slot" data-slot="showroom" data-size="2560×1100" data-art="jhumar" data-alt="Showroom entrance"></figure>
+      <div><h3>Showroom</h3><p data-site="address"></p><p><a data-maps style="color:var(--gold)">Get directions</a></p></div>
+      <div><h3>Hours</h3><p data-site="hours"></p></div>
+      <div><h3>Phone</h3><p><a data-tel data-site="phone"></a></p></div>
+      <div><h3>Email</h3><p><a id="mail"></a></p></div>
+    </div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="js/main.js"></script>
+<script>
+  $('#mail').href = 'mailto:' + SITE.email; $('#mail').textContent = SITE.email;
+  $('#interest').innerHTML = ['General enquiry', ...CATS.map(c => c.name)].map(n => `<option>${n}</option>`).join('');
+  $('#enquiry').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target, d = new FormData(f), bad = [...f.elements].find(el => el.willValidate && !el.checkValidity());
+    if (bad) { $('#form-note').textContent = `Please fill in a valid ${bad.name}.`; bad.focus(); return; }
+    const text = [`Hi, I'm ${d.get('name')} (${d.get('phone')}${d.get('city') ? ', ' + d.get('city') : ''}).`,
+      `Interested in: ${d.get('interest')}${d.get('bulk') ? ' (bulk / dealer / event order)' : ''}.`, d.get('message')].filter(Boolean).join('\n');
+    open(wa(text), '_blank', 'noopener');
+  });
+</script>
+</body>
+</html>

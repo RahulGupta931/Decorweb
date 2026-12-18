@@ -1,0 +1,180 @@
+'use client';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, usePathname } from 'next/navigation';
+import Slot from './Slot';
+import { useBag } from './Bag';
+import { CATEGORIES, GROUPS, PRODUCTS, SITE, wa, tel, categoryOf, type Group } from '@/lib/data';
+
+type Menu = Group | null;
+
+export default function Nav() {
+  const [menu, setMenu] = useState<Menu>(null);
+  const [mobile, setMobile] = useState(false);
+  const [search, setSearch] = useState(false);
+  const { items, setOpen } = useBag();
+  const router = useRouter();
+  const path = usePathname();
+  const count = items.reduce((n, i) => n + i.qty, 0);
+  // underline the section you're in: the page's own link, or the group of the collection or product shown
+  const [, root, leaf] = (path ?? '').split('/');
+  const here = (href: string) => (path === href || path + '/' === href ? 'page' : undefined);
+  const inGroup = CATEGORIES.find(c => c.slug === (root === 'product' ? PRODUCTS.find(p => p.slug === leaf)?.category : root === 'shop' ? leaf : ''))?.group;
+  const header = useRef<HTMLElement>(null);
+  const [top, setTop] = useState(0);
+  // the drawer starts under the header, wherever the announcement bar has scrolled it
+  useEffect(() => { if (mobile && header.current) setTop(header.current.getBoundingClientRect().bottom); }, [mobile]);
+
+  useEffect(() => { setMenu(null); setMobile(false); setSearch(false); }, [path]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(null); setMobile(false); setSearch(false); } };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, []);
+
+  const mega = (group: Group) => {
+    const cats = CATEGORIES.filter(c => c.group === group);
+    const featured = PRODUCTS.filter(p => cats.some(c => c.slug === p.category) && p.badges.length).slice(0, 3);
+    return (
+      <div className={`mega ${menu === group ? 'open' : ''}`} id={`mega-${group}`}>
+        <div className="mega-inner">
+          <div>
+            <p className="t-caption muted">Shop {group}</p>
+            <ul className="mega-big">
+              {cats.map(c => <li key={c.slug}><Link href={`/shop/${c.slug}/`}>{c.name}<span>{PRODUCTS.filter(p => p.category === c.slug).length}</span></Link></li>)}
+              {group === 'Decor' && <li><Link href="/shop/festive/">Festive Collection</Link></li>}
+            </ul>
+          </div>
+          <div className="mega-tiles">
+            {featured.map(p => (
+              <Link key={p.slug} href={`/product/${p.slug}/`} className="mega-tile">
+                <Slot name={`${p.slug}-1`} art={categoryOf(p).art} label={false} />
+                <span className="mega-tile-cat">{categoryOf(p).name}</span>
+                <span className="mega-tile-name">{p.name}</span>
+                <span className="mega-tile-line">{p.tagline}</span>
+              </Link>
+            ))}
+          </div>
+          <div>
+            <p className="t-caption muted">Quick links</p>
+            <ul className="mega-small">
+              <li><Link href="/catalog/">Full catalog</Link></li>
+              <li><Link href="/#bulk">Bulk &amp; dealer orders</Link></li>
+              <li><a href={wa('Hi, please send me your latest catalogue.')} target="_blank" rel="noopener">Request catalogue</a></li>
+              <li><Link href="/contact/">Contact us</Link></li>
+              <li><a href={tel(SITE.phone)}>Call {SITE.phone}</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <Announce />
+      <header ref={header} className={`nav ${menu || search ? 'nav-open' : ''}`} onMouseLeave={() => setMenu(null)}>
+        <div className="nav-row">
+          <Link href="/" className="nav-logo" aria-label={`${SITE.name} home`}>
+            <img src="/brand/mark.webp" alt="" width={80} height={24} />
+            <span>{SITE.short}</span>
+          </Link>
+          <nav className="nav-links" aria-label="Main">
+            <Link href="/catalog/" aria-current={here('/catalog/')} onMouseEnter={() => setMenu(null)}>Catalog</Link>
+            {GROUPS.map(g => (
+              <button key={g} data-current={g === inGroup || undefined} aria-expanded={menu === g} aria-controls={`mega-${g}`} onMouseEnter={() => setMenu(g)} onClick={() => setMenu(menu === g ? null : g)}>{g}</button>
+            ))}
+            <Link href="/shop/festive/" aria-current={here('/shop/festive/')} onMouseEnter={() => setMenu(null)}>Festive</Link>
+            <Link href="/#bulk" onMouseEnter={() => setMenu(null)}>Bulk Orders</Link>
+            <Link href="/about/" aria-current={here('/about/')} onMouseEnter={() => setMenu(null)}>About</Link>
+            <Link href="/contact/" aria-current={here('/contact/')} onMouseEnter={() => setMenu(null)}>Contact</Link>
+          </nav>
+          <div className="nav-icons">
+            <a className="icon-btn nav-desk" href={tel(SITE.phone)} aria-label={`Call ${SITE.phone}`}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></svg>
+            </a>
+            <button className="icon-btn" aria-label="Search" onClick={() => { setSearch(!search); setMenu(null); }}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+            </button>
+            <button className="icon-btn bag-btn" aria-label={`Enquiry bag, ${count} items`} onClick={() => setOpen(true)}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
+              {count > 0 && <span className="bag-count">{count}</span>}
+            </button>
+            <a className="btn btn-dark nav-cta nav-desk" href={wa()} target="_blank" rel="noopener">Enquire</a>
+            <button className="icon-btn nav-burger" aria-label="Menu" aria-expanded={mobile} onClick={() => setMobile(!mobile)}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{mobile ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 9h16M4 15h16" />}</svg>
+            </button>
+          </div>
+        </div>
+        {GROUPS.map(g => <Fragment key={g}>{mega(g)}</Fragment>)}
+        <div className={`mega ${search ? 'open' : ''}`}>
+          <form className="mega-inner search-form" role="search" onSubmit={e => { e.preventDefault(); const q = new FormData(e.currentTarget).get('q'); router.push(`/catalog/?q=${encodeURIComponent(String(q || ''))}`); }}>
+            <label className="sr-only" htmlFor="site-search">Search products</label>
+            <input id="site-search" name="q" placeholder="Search jhumars, lamps, diyas…" autoComplete="off" autoFocus={search} key={String(search)} />
+            <div className="search-pop">
+              <span className="kicker">Collections</span>
+              {CATEGORIES.map(c => <Link key={c.slug} href={`/shop/${c.slug}/`}>{c.name}</Link>)}
+            </div>
+          </form>
+        </div>
+      </header>
+      <div className={`scrim ${menu || search ? 'on' : ''}`} onClick={() => { setMenu(null); setSearch(false); }} />
+      <div className={`mobile-menu ${mobile ? 'open' : ''}`} inert={!mobile} style={top ? { top } : undefined}>
+        <ul>
+          <li><Link href="/">Home</Link></li>
+          <li><Link href="/catalog/">Full catalog</Link></li>
+        </ul>
+        {GROUPS.map(g => (
+          <div key={g}>
+            <p className="t-caption muted">{g}</p>
+            <ul className="mobile-sub">
+              {CATEGORIES.filter(c => c.group === g).map(c => <li key={c.slug}><Link href={`/shop/${c.slug}/`}>{c.name}</Link></li>)}
+              {g === 'Decor' && <li><Link href="/shop/festive/">Festive Collection</Link></li>}
+            </ul>
+          </div>
+        ))}
+        <ul>
+          <li><Link href="/#bulk">Bulk Orders</Link></li>
+          <li><Link href="/about/">About</Link></li>
+          <li><Link href="/contact/">Contact</Link></li>
+        </ul>
+        <div className="mobile-contact">
+          <a className="btn btn-primary btn-block" href={wa()} target="_blank" rel="noopener">Chat on WhatsApp</a>
+          <a className="btn btn-secondary btn-block" href={tel(SITE.phone)}>Call {SITE.phone}</a>
+          <a className="link-inline t-caption" href={`mailto:${SITE.email}`}>{SITE.email}</a>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* Announcement bar: rotates every 5 s, holds still on hover or focus, and can be closed for the visit. */
+function Announce() {
+  const list = SITE.announcements;
+  const [i, setI] = useState(0);
+  const [hold, setHold] = useState(false);
+  const [closed, setClosed] = useState(false);
+  useEffect(() => { setClosed(sessionStorage.getItem('announce-closed') === '1'); }, []);
+  useEffect(() => {
+    if (hold || closed || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const t = setInterval(() => setI(n => (n + 1) % list.length), 5000);
+    return () => clearInterval(t);
+  }, [hold, closed, list.length]);
+  if (closed) return null;
+  return (
+    <div className="announce t-caption" role="region" aria-label="Announcements"
+      onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}>
+      <div className="announce-track">
+        {list.map((a, n) => (
+          <p key={a.text} className={n === i ? 'on' : n === (i + list.length - 1) % list.length ? 'out' : ''} aria-hidden={n !== i}>
+            {a.text} <Link className="link-inline" href={a.href} tabIndex={n === i ? 0 : -1}>{a.cta} ›</Link>
+          </p>
+        ))}
+      </div>
+      <div className="announce-dots" aria-hidden="true">{list.map((a, n) => <span key={a.text} className={n === i ? 'on' : ''} />)}</div>
+      <button className="announce-close" aria-label="Close announcements" onClick={() => { sessionStorage.setItem('announce-closed', '1'); setClosed(true); }}>
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </div>
+  );
+}
