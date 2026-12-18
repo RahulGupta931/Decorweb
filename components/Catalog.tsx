@@ -5,8 +5,9 @@ import { useSearchParams } from 'next/navigation';
 import ProductCard from './ProductCard';
 import ProductView from './ProductView';
 import Slot from './Slot';
+import Hairline from './Hairline';
 import { useBag } from './Bag';
-import { CATEGORIES, FESTIVE, PRODUCTS, ROOMS, productsIn, wa, type Product } from '@/lib/data';
+import { CATEGORIES, FESTIVE, FIGURE, PRODUCTS, ROOMS, SITE, allCollections, categoryOf, productsIn, wa, type Product } from '@/lib/data';
 
 /* ============================================================
    Product catalog: search, faceted filters with counts, active chips, sort,
@@ -281,8 +282,47 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
         )}
       </dialog>
 
-      {/* print header, only on paper / PDF */}
-      <p className="print-only print-note">Prices on request. Send the product names on WhatsApp for prices and stock.</p>
+      {/* save as PDF: a catalogue sheet of everything listed (no paging), grouped by collection; only on paper */}
+      <div className="print-sheet">
+        <header className="ps-head">
+          <img src="/brand/logo.webp" alt={SITE.name} width={300} height={111} />
+          <p className="ps-contact">
+            <b>{SITE.name}</b>
+            <span>{SITE.tagline}, Noida, India</span>
+            <span>WhatsApp {SITE.phone}</span>
+            <span>{SITE.email} · {SITE.url.replace(/^https?:\/\//, '')}</span>
+          </p>
+        </header>
+        <div className="ps-intro">
+          <h1>{category ? allCollections.find(c => c.slug === category)?.name : 'Product catalogue'}</h1>
+          <p>{results.length} pieces{results.length < base.length && ` (filtered from ${base.length})`}, made in our own workshop. Prices on request: send the codes on WhatsApp for prices, stock and export quotes.</p>
+        </div>
+        {CATEGORIES.map(c => ({ c, items: results.filter(p => p.category === c.slug) })).filter(s => s.items.length).map(s => (
+          <section key={s.c.slug} className="ps-sec">
+            {s.c.slug !== category && <h2>{s.c.name} <span>{s.items.length} {s.items.length === 1 ? 'piece' : 'pieces'}</span></h2>}
+            <div className="ps-grid">
+              {s.items.map(p => (
+                <article key={p.slug} className="ps-item">
+                  {photos.includes(p.slug)
+                    ? <Slot name={`${p.slug}-1`} label={false} eager />
+                    : <div className="slot"><Hairline name={FIGURE[categoryOf(p).art]} className="slot-art" /></div>}
+                  <div>
+                    <h3>{p.name}</h3>
+                    <p className="ps-code">Code {p.slug}</p>
+                    <p className="ps-desc">{p.description}</p>
+                    <dl>
+                      <div><dt>Material</dt><dd>{p.material}</dd></div>
+                      <div><dt>Sizes</dt><dd>{p.sizes.join(', ')}</dd></div>
+                      <div><dt>Finishes</dt><dd>{p.finishes.map(f => <span key={f.name} className="ps-fin"><i style={{ background: f.hex }} />{f.name}</span>)}</dd></div>
+                    </dl>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
+        <p className="ps-foot">{SITE.address} · {SITE.hours} (India time) · Handmade pieces vary slightly in finish and size.</p>
+      </div>
     </div>
   );
 }
