@@ -6,9 +6,14 @@ type Figure = {
   name: string;
   means: string;
   range: [number, number, number];
+  tour?: ([number, number] | null)[];
   mount: (ctx: { stage: HTMLElement; svg: SVGSVGElement; read: { textContent: string } }, value: number) => { set(v: number): void; destroy(): void };
 };
-type HLKernel = { inject(root: Document): void; mk(tag: string, attrs: Record<string, string>, parent: Element): SVGSVGElement };
+type HLKernel = {
+  inject(root: Document): void;
+  mk(tag: string, attrs: Record<string, string>, parent: Element): SVGSVGElement;
+  tour(stage: HTMLElement, stops: NonNullable<Figure['tour']>): { stop(): void };
+};
 declare global { interface Window { HL?: HLKernel } }
 
 
@@ -44,14 +49,16 @@ export default function Hairline({ name, className = '', intensity = 0.5 }: { na
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const stage = ref.current!;
-    let handle: ReturnType<Figure['mount']> | undefined, gone = false;
+    let handle: ReturnType<Figure['mount']> | undefined, walk: { stop(): void } | undefined, gone = false;
     loadFigure(name).then((fig) => {
       if (gone) return;
       stage.setAttribute('aria-label', fig.means);
       const svg = window.HL!.mk('svg', { viewBox: '0 0 400 320', 'aria-hidden': 'true' }, stage);
       handle = fig.mount({ stage, svg, read: { textContent: '' } }, valueAt(fig.range, intensity));
+      // moves on its own: an unseen pointer walks the figure's stops, steps aside for a real one, rests offscreen and under reduced motion
+      if (fig.tour) walk = window.HL!.tour(stage, fig.tour);
     }).catch(() => { /* the slot label still shows; a missing drawing is not worth breaking the page */ });
-    return () => { gone = true; handle?.destroy(); stage.replaceChildren(); };
+    return () => { gone = true; walk?.stop(); handle?.destroy(); stage.replaceChildren(); };
   }, [name, intensity]);
   return <div ref={ref} className={className} data-hairline={name} role="img" />;
 }

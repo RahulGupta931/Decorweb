@@ -915,7 +915,11 @@ main:focus { outline: none; }
 .ctile:nth-child(1) { grid-column: span 2; grid-row: span 2; }
 .ctile:nth-child(2) { grid-column: span 2; }
 .ctile > .slot { position: absolute; inset: 0; z-index: -1; }
-.ctile > .slot .slot-art { inset: 16px 16px 72px; width: auto; height: auto; transition: transform 1s var(--ease); }
+.ctile > .slot { container-type: size; }
+/* the drawing keeps its 5:4 box and fits above the name whatever the tile's shape (the wide tile used to crop it) */
+.ctile > .slot .slot-art { inset: 16px 16px 72px; width: min(100cqw - 32px, (100cqh - 88px) * 1.25); height: auto; transition: transform 1s var(--ease); }
+/* the wide tile: the name on the left, the drawing on the right at full height */
+.cgrid > .ctile:nth-child(2) > .slot .slot-art { inset: 16px 16px 16px auto; width: min(60cqw, (100cqh - 32px) * 1.25); }
 .ctile > .slot > img { transition: opacity .5s, transform 1s var(--ease); }
 .ctile:hover > .slot > img, .ctile:hover > .slot .slot-art { transform: scale(1.05); }
 .ctile.is-photo { background: rgb(var(--shade)); color: #fff; }
