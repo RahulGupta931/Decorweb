@@ -60,8 +60,8 @@ export default function StoryScroll() {
           <ol className="story-stack">
             {STEPS.map((s, i) => (
               <li key={s.title} className="story-card" style={{ '--a': AT[i], '--b': AT[i + 1] ?? 2, '--k': i } as React.CSSProperties}>
-                <span className="story-num">{String(i + 1).padStart(2, '0')}</span>
-                <div>
+                <span className="story-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <div className="story-text">
                   <h3>{s.title}</h3>
                   <p>{s.text}</p>
                 </div>

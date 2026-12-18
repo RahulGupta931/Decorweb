@@ -6,7 +6,7 @@ import Head from '@/components/SectionHead';
 import CatRail from '@/components/CatRail';
 import StoryScroll from '@/components/StoryScroll';
 import DraggableShowcase from '@/components/DraggableShowcase';
-import { ProductTabs, RoomTour, QuoteBuilder, Spotlight, Markets } from '@/components/HomeClient';
+import { ProductTabs, RoomTour, QuoteBuilder, Spotlight, Markets, SizeGuide } from '@/components/HomeClient';
 import { CATEGORIES, FAQ, PRODUCTS, REVIEWS, SHOW_STATS, SITE, STATS, wa } from '@/lib/data';
 import { PHOTO_SLUGS, photosFirst } from '@/lib/photos';
 
@@ -32,13 +32,6 @@ const BUYERS = [
   { title: 'Retailers & decorators', text: 'Dealer rates, mixed orders and repeat stock for your store or projects.', cta: 'Get dealer pricing', href: '/#bulk' },
   { title: 'Weddings & events', text: 'Chandeliers and jhalar lights in event quantities, ready by your date.', cta: 'Plan an event order', href: '/#bulk' },
   { title: 'Homes', text: 'Single pieces and full rooms, with help choosing sizes and finishes.', cta: 'Browse the catalog', href: '/catalog/' },
-];
-
-/* Chandelier size guide, imperial and metric. */
-const SIZES = [
-  { size: '18 in', cm: '46 cm', room: 'Up to 10 × 10 ft', roomM: '3 × 3 m', ceiling: '8–9 ft', ceilingM: '2.4–2.7 m', fits: 'Bedrooms, passages, prayer rooms', k: .62 },
-  { size: '24 in', cm: '61 cm', room: '10 × 12 to 14 × 14 ft', roomM: '3 × 3.7 to 4.3 × 4.3 m', ceiling: '9–10 ft', ceilingM: '2.7–3 m', fits: 'Living and dining rooms', k: .8 },
-  { size: '30 in +', cm: '76 cm +', room: '14 × 16 ft and larger', roomM: '4.3 × 4.9 m and larger', ceiling: '10 ft +', ceilingM: '3 m +', fits: 'Double-height halls, lobbies, venues', k: 1 },
 ];
 
 const isExternal = (href: string) => href.startsWith('http');
@@ -127,22 +120,10 @@ export default function Home() {
         <div className="wide"><RoomTour photos={PHOTO_SLUGS} /></div>
       </section>
 
-      {/* Size guide: the drawing grows with the size */}
+      {/* Size guide: three chandeliers drawn to scale, pick one to read its room and ceiling */}
       <section className="section" id="sizes">
-        <Head kicker="Size guide" title="Which chandelier fits your room?" text="A quick guide in feet and metres. Send us your room size for an exact suggestion." link={{ href: '/shop/jhumars/', label: 'Compare all chandeliers' }} />
-        <div className="wide compare">
-          {SIZES.map(s => (
-            <div className="compare-col" key={s.size} data-reveal style={{ '--k': s.k } as React.CSSProperties}>
-              <Slot name={`size-${s.size.replace(/\D+/g, '')}`} alt="" art="jhumar" label={false} />
-              <h3 className="compare-size">{s.size} <small>{s.cm}</small></h3>
-              <dl>
-                <div><dt>Room size</dt><dd>{s.room} <span>{s.roomM}</span></dd></div>
-                <div><dt>Ceiling height</dt><dd>{s.ceiling} <span>{s.ceilingM}</span></dd></div>
-                <div><dt>Best for</dt><dd>{s.fits}</dd></div>
-              </dl>
-            </div>
-          ))}
-        </div>
+        <Head kicker="Size guide" title="Which chandelier fits your room?" text="A quick guide in feet and metres. Send us your room size for an exact suggestion." />
+        <div className="wide"><SizeGuide /></div>
       </section>
 
       {/* Who we make for */}

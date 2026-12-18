@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useBag } from './Bag';
 import Link from 'next/link';
 import Slot from './Slot';
+import Hairline from './Hairline';
 import ProductCard from './ProductCard';
 import { CATEGORIES, MARKETS, PRODUCTS, ROOMS, categoryOf, hoursIn, isRtl, metric, priceLabel, wa, type Product } from '@/lib/data';
 
@@ -72,7 +73,6 @@ export function RoomTour({ photos = [] }: { photos?: string[] }) {
   const ask = wa(`Hi, I'm doing up my ${room.name.toLowerCase()}.${picked.length ? ` I like: ${picked.map(p => p.name).join(', ')}.` : ''} My room size is: `);
   // a photo is on the stage, so the caption goes white on a scrim; the line drawings keep ink text
   const lit = peek ? photos.includes(peek.slug) : !!cover;
-  const nn = (n: number) => String(n).padStart(2, '0');
 
   return (
     <div className="rplan">
@@ -236,5 +236,51 @@ export function Markets() {
         </a>
       </li>
     </ul>
+  );
+}
+
+/* Chandelier size guide, imperial and metric. k scales each drawing against the 30 in piece (18/30 ≈ .62, 24/30 = .8). */
+const SIZES = [
+  { size: '18 in', cm: '46 cm', room: 'Up to 10 × 10 ft', roomM: '3 × 3 m', ceiling: '8–9 ft', ceilingM: '2.4–2.7 m', fits: 'Bedrooms, passages, prayer rooms', k: .62 },
+  { size: '24 in', cm: '61 cm', room: '10 × 12 to 14 × 14 ft', roomM: '3 × 3.7 to 4.3 × 4.3 m', ceiling: '9–10 ft', ceilingM: '2.7–3 m', fits: 'Living and dining rooms', k: .8 },
+  { size: '30 in +', cm: '76 cm +', room: '14 × 16 ft and larger', roomM: '4.3 × 4.9 m and larger', ceiling: '10 ft +', ceilingM: '3 m +', fits: 'Double-height halls, lobbies, venues', k: 1 },
+];
+
+const nn = (n: number) => String(n).padStart(2, '0');
+
+export function SizeGuide() {
+  const [i, setI] = useState(1);
+  const s = SIZES[i];
+  return (
+    <div className="sz">
+      <div className="sz-stage">
+        <p className="sz-note">Shown to scale, hanging from one ceiling</p>
+        <div className="sz-figs">
+          {SIZES.map((x, n) => (
+            <button key={x.size} className="sz-fig" aria-pressed={n === i} aria-label={`${x.size} chandelier, ${x.cm}`} onClick={() => setI(n)} style={{ '--k': x.k } as React.CSSProperties}>
+              <Hairline name="jhumar" className="sz-art" />
+              <span className="sz-label" aria-hidden="true"><b>{x.size}</b>{x.cm}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="sz-panel">
+        <div aria-live="polite">
+          <div className="sz-body" key={s.size}>
+            <p className="kicker">{nn(i + 1)} / {nn(SIZES.length)} · Chandelier size</p>
+            <p className="sz-size">{s.size}<small>{s.cm}</small></p>
+            <dl className="sz-specs">
+              <div><dt>Room size</dt><dd>{s.room}<span>{s.roomM}</span></dd></div>
+              <div><dt>Ceiling height</dt><dd>{s.ceiling}<span>{s.ceilingM}</span></dd></div>
+              <div><dt>Best for</dt><dd>{s.fits}</dd></div>
+            </dl>
+          </div>
+        </div>
+        <div className="sz-actions">
+          <a className="btn btn-dark" href={wa(`Hi, I'm interested in the ${s.size} (${s.cm}) chandelier size. My room size and ceiling height are: `)} target="_blank" rel="noopener">Send your room size</a>
+          <Link className="btn btn-secondary" href="/shop/jhumars/">Shop chandeliers</Link>
+        </div>
+      </div>
+    </div>
   );
 }

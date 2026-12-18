@@ -269,7 +269,6 @@ ul { list-style: none; }
 .tab:not([aria-selected="true"]):hover { box-shadow: inset 0 0 0 1px var(--link); color: var(--link); }
 
 
-@media (max-width: 734px) { .compare { grid-template-columns: 1fr; } }
 
 /* shop by room: room tabs, a big picture, and a set to tick and send */
 .rplan-tabs { display: flex; gap: 32px; margin-bottom: 32px; box-shadow: inset 0 -1px 0 var(--hairline); overflow-x: auto; scrollbar-width: none; }
@@ -625,18 +624,9 @@ main:focus { outline: none; }
 @media (max-width: 480px) { .buyers { grid-template-columns: 1fr; } }
 
 /* size guide: the jhumar hangs from a ceiling line and grows with the size */
-.compare { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.compare-col { display: grid; align-content: start; gap: 16px; padding: 0 32px 32px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
-.compare-col .slot { margin-inline: -32px; aspect-ratio: 4 / 3; border-top: 3px solid var(--ink); background: linear-gradient(var(--paper), #fff); }
-.compare-col .slot-art { inset: 0 0 auto; margin: 0 auto; width: calc(var(--k, 1) * 92%); height: calc(var(--k, 1) * 96%); }
-.compare-size { font: 600 56px/1 var(--cond); color: var(--ink); font-variant-numeric: tabular-nums; }
-.compare-col dl { margin: 0; display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
-.compare-col dt { font: 600 12px/16px var(--font); color: var(--body); }
-.compare-col dd { margin: 2px 0 0; font: 400 16px/24px var(--font); }
-@media (max-width: 734px) { .compare { grid-template-columns: 1fr; } .compare-col .slot { aspect-ratio: 16 / 9; } }
 
 /* how an order works: pinned and scrubbed by --p (0..1) from StoryScroll */
-.story { position: relative; height: 420vh; color: #fff; background: var(--forest); }
+.story { position: relative; height: 420vh; color: #fff; background: var(--ink); }
 .story-pin { position: sticky; top: var(--nav-h); height: calc(100vh - var(--nav-h)); min-height: 600px; display: grid; align-items: center; overflow: hidden; }
 .story-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center; }
 .story-copy { display: grid; gap: 24px; }
@@ -653,21 +643,26 @@ main:focus { outline: none; }
   --t: clamp(0, calc((var(--p, 1) - var(--a)) / .12), 1);
   --d: clamp(0, calc((var(--p, 1) - var(--b)) / .12), 1);
   position: absolute; left: 0; right: 0; top: calc(var(--k) * 20px); height: calc(100% - 60px);
-  display: grid; grid-template-columns: 64px minmax(0, 1fr); align-content: start; gap: 4px 20px; padding: 32px; overflow: hidden;
-  border-radius: 20px; background: var(--paper-hi); color: var(--ink); box-shadow: 0 -8px 24px rgba(0, 0, 0, .2);
-  opacity: var(--t); transform: translateY(calc((1 - var(--t)) * 70%)) scale(calc(1 - var(--d) * .05)); transform-origin: top center;
+  display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 32px; overflow: hidden;
+  border-radius: 16px; background: #fff; color: var(--ink); box-shadow: 0 -12px 32px rgba(0, 0, 0, .32);
+  /* opaque within the first third of its slide, so an arriving card never shows the one under it through itself */
+  opacity: min(1, calc(var(--t) * 3)); transform: translateY(calc((1 - var(--t)) * 70%)) scale(calc(1 - var(--d) * .05)); transform-origin: top center;
 }
-.story-num { font: 600 56px/1 var(--cond); color: var(--gold-ink); font-variant-numeric: tabular-nums; }
-.story-card h3 { font: 500 24px/32px var(--font-display); letter-spacing: -.01em; }
-.story-card p { margin-top: 6px; color: var(--body); max-width: 34ch; }
-.story-fig { position: absolute; right: -2%; bottom: -4%; width: 52%; --hairline-hi: var(--link); --hairline-plate: var(--paper-hi); }
+/* card: big number at the top, title and text at the foot on the left, the drawing at the foot on the right */
+.story-num { font: 600 clamp(96px, 8vw, 128px)/.8 var(--cond); color: var(--gold); font-variant-numeric: tabular-nums; }
+.story-text { position: relative; z-index: 1; align-self: end; max-width: 50%; }
+.story-card h3 { font: 600 clamp(28px, 2.4vw, 36px)/1 var(--cond); text-transform: uppercase; }
+.story-card p { margin-top: 8px; max-width: 30ch; font: 400 16px/24px var(--font); color: var(--body); }
+.story-fig { position: absolute; right: 0; bottom: 0; width: 50%; --hairline-hi: var(--link); --hairline-plate: #fff; }
 @media (max-width: 833px), (prefers-reduced-motion: reduce) {
   .story { height: auto; }
   .story-pin { position: relative; top: 0; height: auto; min-height: 0; padding: 88px 0; }
   .story-grid { grid-template-columns: 1fr; gap: 40px; }
   .story-stack { height: auto; display: grid; gap: 12px; }
-  .story-card { position: relative; top: 0; height: auto; min-height: 328px; opacity: 1; transform: none; padding-bottom: 152px; }
-  .story-fig { width: 46%; max-width: 220px; }
+  .story-card { position: relative; top: 0; height: auto; opacity: 1; transform: none; padding: 24px; box-shadow: none; }
+  .story-num { font-size: 96px; }
+  .story-text { max-width: none; margin-top: 48px; }
+  .story-fig { top: 8px; bottom: auto; width: 50%; max-width: 200px; }
 }
 
 /* bulk quote */
@@ -965,8 +960,6 @@ main:focus { outline: none; }
 @media (max-width: 480px) { .export-facts { grid-template-columns: minmax(0, 1fr); } .export-facts li { padding: 20px; } .mkts { gap: 8px; } .mkts a { padding: 16px; } .mkt-name { margin-top: 8px; font-size: 22px; } }
 
 /* sections that kept their layout, now in the condensed type */
-.compare-size small { margin-left: 8px; font: 400 17px/1 var(--font); color: var(--body); }
-.compare-col dd span { display: block; font: 400 14px/20px var(--font); color: var(--body); }
 .story .kicker { color: var(--gold); }
 .story .d-lg { color: #fff; }
 .home .quote-band { background: var(--canvas-soft); }
@@ -984,7 +977,6 @@ main:focus { outline: none; }
 .pcard-actions .btn-primary { background: var(--canvas); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hairline); }
 .pcard-actions .btn-primary:hover { background: var(--ink); color: #fff; box-shadow: none; }
 .ctile-num { position: absolute; left: 24px; top: 16px; font: 600 clamp(96px, 9vw, 140px)/1 var(--cond); color: var(--gold); font-variant-numeric: tabular-nums; }
-.home .compare-col .slot { aspect-ratio: 16 / 10; }
 @media (max-width: 734px) { .ctile-num { left: 16px; top: 12px; font-size: 72px; } }
 
 /* ==================== catalog, category and product pages in the brand layout ==================== */
@@ -1098,3 +1090,39 @@ main:focus { outline: none; }
 .specs-split .specs { box-shadow: 0 0 0 1px var(--hairline); }
 .specs-split .specs th { background: var(--canvas); border-right: 1px solid var(--hairline); }
 .cat-fill > .slot .slot-art { inset: 24px 24px 24px auto; width: min(44%, 280px); height: auto; }
+
+/* ==================== size guide: three chandeliers to scale, one picked ==================== */
+.sz { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; }
+.sz-stage { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 16px; min-height: 560px; padding: 24px 32px 32px; border-radius: 16px; overflow: hidden; background: var(--ink); color: #fff; }
+.sz-note { font: 500 14px/20px var(--font); color: rgba(255, 255, 255, .6); }
+/* the top edge is the ceiling every piece hangs from */
+.sz-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; border-top: 1px solid rgba(255, 255, 255, .24); }
+.sz-fig { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 16px; color: inherit; opacity: .4; transition: opacity .3s var(--ease); }
+.sz-fig:hover, .sz-fig[aria-pressed="true"] { opacity: 1; }
+/* the jhumar fills ~40% of its drawing box, so the box runs 2.6x the column; equal negative margins keep the column width */
+.sz-art { align-self: start; width: calc(var(--k) * 260%); margin-inline: calc(var(--k) * -80%); aspect-ratio: 5 / 4; pointer-events: none; --hairline-plate: var(--ink); --hairline-edge: #ece6dc; --hairline-mid: #a39a8c; --hairline-lo: #5e554a; --hairline-hi: var(--gold); }
+.sz-label { display: grid; justify-items: center; gap: 4px; font: 400 14px/20px var(--font); color: rgba(255, 255, 255, .7); font-variant-numeric: tabular-nums; }
+.sz-label b { font: 600 40px/1 var(--cond); color: #fff; transition: color .3s; }
+.sz-fig[aria-pressed="true"] .sz-label b { color: var(--gold); }
+.sz-panel { display: grid; align-content: space-between; gap: 32px; padding: 32px; border-radius: 16px; background: var(--canvas-soft); }
+.sz-body .kicker { margin: 0 0 16px; font-variant-numeric: tabular-nums; }
+.sz-size { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; font: 600 clamp(80px, 9vw, 144px)/.85 var(--cond); font-variant-numeric: tabular-nums; }
+.sz-size small { font: 400 20px/1 var(--font); color: var(--body); }
+.sz-specs { margin: 32px 0 0; display: grid; }
+.sz-specs > div { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 16px; padding: 16px 0; border-top: 1px solid var(--hairline); }
+.sz-specs dt { font: 500 14px/24px var(--font); color: var(--body); }
+.sz-specs dd { margin: 0; font: 500 17px/24px var(--font); }
+.sz-specs dd span { display: block; font: 400 14px/20px var(--font); color: var(--mute); }
+.sz-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .sz-body > * { animation: hx-rise .6s var(--ease) both; }
+  .sz-body > :nth-child(2) { animation-delay: .05s; } .sz-body > :nth-child(3) { animation-delay: .1s; }
+}
+@media (max-width: 833px) {
+  .sz { grid-template-columns: minmax(0, 1fr); }
+  .sz-stage { min-height: 0; padding: 20px; }
+  .sz-figs { gap: 8px; min-height: 240px; }
+  .sz-label b { font-size: 28px; }
+  .sz-panel { padding: 24px; }
+  .sz-specs > div { grid-template-columns: 112px minmax(0, 1fr); }
+}
