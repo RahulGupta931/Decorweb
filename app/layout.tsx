@@ -7,6 +7,7 @@ import { BagProvider } from '@/components/Bag';
 import WaFloat from '@/components/WaFloat';
 import JsonLd from '@/components/JsonLd';
 import { SITE } from '@/lib/data';
+import { PHOTO_SLUGS } from '@/lib/photos';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 // condensed display face for the home page's banner and section headlines
@@ -25,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <a className="skip-link" href="#main">Skip to content</a>
         <BagProvider>
-          <Nav />
+          <Nav photos={PHOTO_SLUGS} />
           <main id="main" tabIndex={-1}>{children}</main>
           <Footer />
           <WaFloat />

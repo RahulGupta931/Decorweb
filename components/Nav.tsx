@@ -4,12 +4,14 @@ import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import Slot from './Slot';
 import { useBag } from './Bag';
-import { CATEGORIES, GROUPS, PRODUCTS, SITE, wa, tel, categoryOf, type Group } from '@/lib/data';
+import { CATEGORIES, GROUPS, PRODUCTS, SITE, wa, tel, categoryOf, productsIn, type Group, type Product } from '@/lib/data';
 
 type Menu = Group | null;
 
-export default function Nav() {
+/* photos: slugs with a real photo (worked out at build time), so the menus show photographed pieces first */
+export default function Nav({ photos = [] }: { photos?: string[] }) {
   const [menu, setMenu] = useState<Menu>(null);
+  const [peek, setPeek] = useState<string | null>(null);
   const [mobile, setMobile] = useState(false);
   const [search, setSearch] = useState(false);
   const { items, setOpen } = useBag();
@@ -32,9 +34,23 @@ export default function Nav() {
     return () => removeEventListener('keydown', onKey);
   }, []);
 
+  const top3 = (list: Product[]) => [...list.filter(p => photos.includes(p.slug)), ...list.filter(p => !photos.includes(p.slug))].slice(0, 3);
+  // photographed pieces when the group has three; otherwise one per collection, so the three drawings differ
+  const featuredIn = (group: Group) => {
+    const pics = PRODUCTS.filter(p => categoryOf(p).group === group && photos.includes(p.slug));
+    return pics.length >= 3 ? pics.slice(0, 3) : CATEGORIES.filter(c => c.group === group).flatMap(c => productsIn(c.slug).slice(0, 1)).slice(0, 3);
+  };
+  const tile = (p: Product) => (
+    <Link key={p.slug} href={`/product/${p.slug}/`} className="mega-tile">
+      <Slot name={`${p.slug}-1`} art={categoryOf(p).art} label={false} />
+      <span className="mega-tile-cat">{categoryOf(p).name}</span>
+      <span className="mega-tile-name">{p.name}</span>
+      <span className="mega-tile-line">{p.tagline}</span>
+    </Link>
+  );
+
   const mega = (group: Group) => {
     const cats = CATEGORIES.filter(c => c.group === group);
-    const featured = PRODUCTS.filter(p => cats.some(c => c.slug === p.category) && p.badges.length).slice(0, 3);
     return (
       <div className={`mega ${menu === group ? 'open' : ''}`} id={`mega-${group}`}>
         <div className="mega-inner">
@@ -45,16 +61,7 @@ export default function Nav() {
               {group === 'Decor' && <li><Link href="/shop/festive/">Festive Collection</Link></li>}
             </ul>
           </div>
-          <div className="mega-tiles">
-            {featured.map(p => (
-              <Link key={p.slug} href={`/product/${p.slug}/`} className="mega-tile">
-                <Slot name={`${p.slug}-1`} art={categoryOf(p).art} label={false} />
-                <span className="mega-tile-cat">{categoryOf(p).name}</span>
-                <span className="mega-tile-name">{p.name}</span>
-                <span className="mega-tile-line">{p.tagline}</span>
-              </Link>
-            ))}
-          </div>
+          <div className="mega-tiles">{featuredIn(group).map(tile)}</div>
           <div>
             <p className="t-caption muted">Quick links</p>
             <ul className="mega-small">
@@ -124,15 +131,20 @@ export default function Nav() {
           <li><Link href="/">Home</Link></li>
           <li><Link href="/catalog/">Full catalog</Link></li>
         </ul>
-        {GROUPS.map(g => (
-          <div key={g}>
-            <p className="t-caption muted">{g}</p>
-            <ul className="mobile-sub">
-              {CATEGORIES.filter(c => c.group === g).map(c => <li key={c.slug}><Link href={`/shop/${c.slug}/`}>{c.name}</Link></li>)}
-              {g === 'Decor' && <li><Link href="/shop/festive/">Festive Collection</Link></li>}
-            </ul>
-          </div>
-        ))}
+        {GROUPS.map(g => {
+          const links = [...CATEGORIES.filter(c => c.group === g), ...(g === 'Decor' ? [{ slug: 'festive', name: 'Festive Collection' }] : [])];
+          // pointing at a collection shows three of its pieces; otherwise the group's featured ones
+          const shown = peek && links.some(l => l.slug === peek) ? top3(productsIn(peek)) : featuredIn(g);
+          return (
+            <div key={g} className="mobile-group" onMouseLeave={() => setPeek(null)}>
+              <p className="t-caption">{g}</p>
+              <ul className="mobile-sub">
+                {links.map(l => <li key={l.slug}><Link href={`/shop/${l.slug}/`} onMouseEnter={() => setPeek(l.slug)} onFocus={() => setPeek(l.slug)}>{l.name}</Link></li>)}
+              </ul>
+              <div className="mobile-tiles">{shown.map(tile)}</div>
+            </div>
+          );
+        })}
         <ul>
           <li><Link href="/#bulk">Bulk Orders</Link></li>
           <li><Link href="/about/">About</Link></li>
