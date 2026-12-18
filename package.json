@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "npx serve out"
+    "start": "npx serve out",
+    "catalogue": "node scripts/catalogue-pdf.mjs"
   },
   "dependencies": {
     "motion": "^15.0.3",

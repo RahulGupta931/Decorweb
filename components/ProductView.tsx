@@ -84,6 +84,11 @@ export default function ProductView({ p, compact = false }: { p: Product; compac
           <button className="btn btn-dark btn-block" onClick={() => add({ slug: p.slug, finish, size, qty })}>Add to enquiry bag</button>
           <a className="btn btn-secondary btn-block" href={wa(`Hi, I'm interested in the ${p.name} (${finish}, ${size}) × ${qty}. Please share price and availability.`)} target="_blank" rel="noopener">Ask on WhatsApp</a>
         </div>
+        <div className="pdp-selection" aria-live="polite">
+          <span>Your selection</span>
+          <strong>{finish} · {metric(size)} · Qty {qty}</strong>
+          <small>Price and availability confirmed by our team</small>
+        </div>
         {compact && <Link className="link-chevron qv-more" href={`/product/${p.slug}/`}>Full details and specs</Link>}
         <ul className="buy-note">
           {PERKS.map(k => (

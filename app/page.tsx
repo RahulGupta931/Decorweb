@@ -6,6 +6,7 @@ import Head from '@/components/SectionHead';
 import CatRail from '@/components/CatRail';
 import StoryScroll from '@/components/StoryScroll';
 import DraggableShowcase from '@/components/DraggableShowcase';
+import Faq from '@/components/Faq';
 import { ProductTabs, RoomTour, QuoteBuilder, Spotlight, Markets, SizeGuide } from '@/components/HomeClient';
 import { CATEGORIES, FAQ, PRODUCTS, REVIEWS, SHOW_STATS, SITE, STATS, wa } from '@/lib/data';
 import { PHOTO_SLUGS, photosFirst } from '@/lib/photos';
@@ -152,14 +153,14 @@ export default function Home() {
       <section className="section quote-band" id="bulk">
         <div className="wide quote">
           <div className="quote-copy">
-            <p className="kicker">For importers, shops, decorators and events</p>
-            <h2 className="d-lg" data-reveal>Buying in bulk? Get a quote in minutes</h2>
-            <p className="t-body-lg">Tell us what you need and where. We reply on WhatsApp with dealer pricing, stock and delivery.</p>
-            <ul className="t-body-md">
-              <li>Wholesale rates on every collection</li>
-              <li>Mixed orders across lighting, décor and furniture</li>
-              <li>Event quantities of chandeliers and jhalar lights</li>
-            </ul>
+            <p className="kicker">Bulk &amp; trade enquiries</p>
+            <h2 className="d-lg" data-reveal>Build your order.<br />We&apos;ll handle the details.</h2>
+            <p className="t-body-lg">Share quantities and destination. Our team responds with trade pricing, availability and delivery guidance.</p>
+            <div className="quote-benefits">
+              <div><strong>01</strong><span>Wholesale rates across collections</span></div>
+              <div><strong>02</strong><span>Mixed retail, décor and furniture orders</span></div>
+              <div><strong>03</strong><span>Event and export quantity support</span></div>
+            </div>
           </div>
           <QuoteBuilder />
         </div>
@@ -193,14 +194,14 @@ export default function Home() {
           <div className="faq-side">
             <p className="kicker">FAQ</p>
             <h2 className="d-lg" data-reveal>Questions, answered</h2>
+            <p className="faq-side-copy">Find quick answers about wholesale orders, delivery, installation and exports.</p>
             <div className="faq-ask">
-              <p className="t-body-sm">Can't find what you're looking for?</p>
+              <p className="t-body-sm">Still need help?</p>
+              <p className="t-caption muted">Talk to our team for an answer tailored to your order.</p>
               <a className="btn btn-primary btn-sm" href={wa('Hi, I have a question.')} target="_blank" rel="noopener">Ask us on WhatsApp</a>
             </div>
           </div>
-          <div className="faq">
-            {FAQ.map(f => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}
-          </div>
+          <Faq items={FAQ} />
         </div>
       </section>
     </div>

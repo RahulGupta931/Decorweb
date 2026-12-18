@@ -209,6 +209,10 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
         <div className="cat-results">
           <div className="cat-status">
             <p className="t-body-sm muted" aria-live="polite">{results.length} {results.length === 1 ? 'product' : 'products'}{q && <> for “{q}”</>}</p>
+            {/* phones and tablets: printing to PDF there is awkward or missing (in-app browsers), so they download the ready-made catalogue */}
+            <a className="pdf-dl link-inline t-body-sm" href="/arsha-export-catalogue.pdf" download>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg>Download catalogue (PDF)
+            </a>
             {chips.length > 0 && (
               <div className="chips">
                 {chips.map(({ g, v }) => (
@@ -304,7 +308,8 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
               {s.items.map(p => (
                 <article key={p.slug} className="ps-item">
                   {photos.includes(p.slug)
-                    ? <Slot name={`${p.slug}-1`} label={false} eager />
+                    // small print copy (npm run catalogue makes them); the full photo if it is missing
+                    ? <div className="slot is-loaded"><img src={`/images/print/${p.slug}-1.jpg`} alt="" onError={e => { const i = e.currentTarget; if (i.src.includes('/print/')) i.src = `/images/${p.slug}-1.webp`; }} /></div>
                     : <div className="slot"><Hairline name={FIGURE[categoryOf(p).art]} className="slot-art" /></div>}
                   <div>
                     <h3>{p.name}</h3>
