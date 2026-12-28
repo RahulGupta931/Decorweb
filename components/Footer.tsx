@@ -3,18 +3,17 @@ import { CATEGORIES, SITE, tel, wa } from '@/lib/data';
 import { OpenNow, ToTop } from './FooterMotion';
 
 const COLS = [
-  { h: 'Lighting', links: CATEGORIES.filter(c => c.group === 'Lighting').map(c => ({ href: `/shop/${c.slug}/`, label: c.name })) },
-  { h: 'Décor', links: [...CATEGORIES.filter(c => c.group === 'Decor').map(c => ({ href: `/shop/${c.slug}/`, label: c.name })), { href: '/shop/festive/', label: 'Festive Collection' }] },
-  { h: 'Furniture', links: CATEGORIES.filter(c => c.group === 'Furniture').map(c => ({ href: `/shop/${c.slug}/`, label: c.name })) },
+  { h: 'Home Décor', links: CATEGORIES.filter(c => c.group === 'Home Décor').map(c => ({ href: `/shop/${c.slug}/`, label: c.name })) },
+  { h: 'Garden Décor', links: CATEGORIES.filter(c => c.group === 'Garden Décor').map(c => ({ href: `/shop/${c.slug}/`, label: c.name })) },
   {
     h: 'For business', links: [
-      { href: '/#bulk', label: 'Bulk & dealer orders' },
-      { href: '/#bulk', label: 'Weddings & events' },
-      { href: wa('Hi, I have an export enquiry.'), label: 'Export enquiries' },
+      { href: '/trade/', label: 'Bulk & dealer orders' },
+      { href: '/trade/#quote', label: 'Bulk quote' },
+      { href: '/trade/#markets', label: 'Export enquiries' },
       { href: wa('Hi, please send me your latest catalogue.'), label: 'Request catalogue' },
     ],
   },
-  { h: 'Help', links: [{ href: '/#faq', label: 'FAQ' }, { href: '/about/', label: 'About us' }, { href: '/contact/', label: 'Contact us' }, { href: wa(), label: 'WhatsApp' }] },
+  { h: 'Help', links: [{ href: '/faq/', label: 'FAQ' }, { href: '/saved/', label: 'Saved pieces' }, { href: '/about/', label: 'About us' }, { href: '/contact/', label: 'Contact us' }, { href: wa(), label: 'WhatsApp' }] },
 ];
 
 const A = ({ href, children }: { href: string; children: React.ReactNode }) =>
@@ -67,7 +66,7 @@ export default function Footer() {
         </span>
         <span className="footer-note">Prices on request; they depend on finish, size and quantity. Handmade pieces vary slightly.</span>
         <span className="footer-social">
-          <Link className="footer-loc" href="/#export">
+          <Link className="footer-loc" href="/trade/#markets">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" /></svg>
             India · Export markets
           </Link>

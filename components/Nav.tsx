@@ -1,49 +1,52 @@
 'use client';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import Slot from './Slot';
 import Hairline from './Hairline';
 import { useBag } from './Bag';
-import { CATEGORIES, FESTIVE, FIGURE, GROUPS, PRODUCTS, SITE, wa, tel, categoryOf, productsIn, type Group, type Product } from '@/lib/data';
+import { HeartIcon } from './Saved';
+import { CATEGORIES, PRODUCTS, RANGES, SITE, wa, tel, artOf, categoryOf, countOf, optionsOf, productsIn, rangeHref, type Product, type Range } from '@/lib/data';
 
-type Menu = Group | null;
+/* pages about the company, not the products: beside the search on desktop, at the end of the menu on phones and tablets */
+const PAGES = [{ href: '/trade/', label: 'Bulk & export' }, { href: '/about/', label: 'About' }, { href: '/faq/', label: 'Help' }, { href: '/contact/', label: 'Contact' }];
 /* one-tap searches shown before typing; each finds several pieces in the catalogue */
-const POPULAR = ['Brass', 'Ceramic', 'Terracotta', 'Sheesham', 'Planter', 'Marble'];
+const POPULAR = ['Brass', 'Ceramic', 'Terracotta', 'Shade', 'Planter', 'Marble'];
 
-/* photos: slugs with a real photo (worked out at build time), so the menus show photographed pieces first */
+/* photos: product slugs and nav-<collection> pictures with a real photo (worked out at build time), so the menus show photographed pieces first */
 export default function Nav({ photos = [] }: { photos?: string[] }) {
-  const [menu, setMenu] = useState<Menu>(null);
-  const [peek, setPeek] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [last, setLast] = useState<Range>(RANGES[0]); // the range the panel shows
   const [mobile, setMobile] = useState(false);
   const [search, setSearch] = useState(false);
   const [term, setTerm] = useState('');
-  const { items, setOpen } = useBag();
+  const { items, setOpen, saved } = useBag();
   const router = useRouter();
   const path = usePathname();
   const count = items.reduce((n, i) => n + i.qty, 0);
-  // underline the section you're in: the page's own link, or the group of the collection or product shown
+  // underline where you are: the range of the collection or product shown, or the catalog
   const [, root, leaf] = (path ?? '').split('/');
-  const here = (href: string) => (path === href || path + '/' === href ? 'page' : undefined);
-  const inGroup = CATEGORIES.find(c => c.slug === (root === 'product' ? PRODUCTS.find(p => p.slug === leaf)?.category : root === 'shop' ? leaf : ''))?.group;
+  const cat = root === 'product' ? PRODUCTS.find(p => p.slug === leaf)?.category : root === 'shop' ? leaf : '';
+  const inRange = RANGES.find(r => r.cats.some(c => c.slug === cat))?.id;
   const header = useRef<HTMLElement>(null);
   const [top, setTop] = useState(0);
   // the drawer starts under the header, wherever the announcement bar has scrolled it
   useEffect(() => { if (mobile && header.current) setTop(header.current.getBoundingClientRect().bottom); }, [mobile]);
 
-  useEffect(() => { setMenu(null); setMobile(false); setSearch(false); }, [path]);
+  useEffect(() => { setMenu(false); setMobile(false); setSearch(false); }, [path]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(null); setMobile(false); setSearch(false); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(false); setMobile(false); setSearch(false); } };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, []);
 
   const photosFirst = (list: Product[]) => [...list.filter(p => photos.includes(p.slug)), ...list.filter(p => !photos.includes(p.slug))];
-  const top3 = (list: Product[]) => photosFirst(list).slice(0, 3);
+  // opens on the range of the page you are on
+  const show = () => { if (!menu) setLast(RANGES.find(r => r.id === inRange) ?? last); setMenu(true); setSearch(false); };
 
   // search as you type: every word must appear in the piece's name, tagline, material, collection or description
   const words = term.toLowerCase().split(/\s+/).filter(Boolean);
-  const hits = words.length ? photosFirst(PRODUCTS.filter(p => words.every(w => `${p.name} ${p.tagline} ${p.material} ${categoryOf(p).name} ${p.description}`.toLowerCase().includes(w)))) : [];
+  const hits = words.length ? photosFirst(PRODUCTS.filter(p => words.every(w => `${p.name} ${p.tagline} ${p.material} ${categoryOf(p).name} ${p.type ?? ''} ${p.description} ${Object.values(p.specs).join(' ')}`.toLowerCase().includes(w)))) : [];
   const cats = CATEGORIES.filter(c => words.every(w => c.name.toLowerCase().includes(w)));
   // the catalog reads ?q= only when it loads, so a search from the catalog itself reloads it
   const goSearch = (q: string) => {
@@ -51,112 +54,76 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
     setSearch(false);
     if (path?.replace(/\/$/, '') === '/catalog') location.assign(url); else router.push(url);
   };
-  // photographed pieces when the group has three; otherwise one per collection, so the three drawings differ
-  const featuredIn = (group: Group) => {
-    const pics = PRODUCTS.filter(p => categoryOf(p).group === group && photos.includes(p.slug));
-    return pics.length >= 3 ? pics.slice(0, 3) : CATEGORIES.filter(c => c.group === group).flatMap(c => productsIn(c.slug).slice(0, 1)).slice(0, 3);
-  };
-  const tile = (p: Product) => (
-    <Link key={p.slug} href={`/product/${p.slug}/`} className="mega-tile">
-      <Slot name={`${p.slug}-1`} art={categoryOf(p).art} label={false} />
-      <span className="mega-tile-cat">{categoryOf(p).name}</span>
-      <span className="mega-tile-name">{p.name}</span>
-      <span className="mega-tile-line">{p.tagline}</span>
+  /* Type links are plain links: the catalog reads its filters from the URL only when it loads. */
+  const options = (r: Range) => optionsOf(r, photos);
+  const opts = options(last);
+  const openSearch = () => { setSearch(!search); setMenu(false); setMobile(false); setTerm(''); };
+  const piece = root === 'product' ? PRODUCTS.find(p => p.slug === leaf) : undefined;
+  const tools = (<>
+    <Link className="icon-btn bag-btn save-nav" href="/saved/" aria-label={`Saved pieces, ${saved.length}`} aria-current={root === 'saved' ? 'page' : undefined}>
+      <HeartIcon on={saved.length > 0} />{saved.length > 0 && <span className="bag-count">{saved.length}</span>}
     </Link>
-  );
-
-  /* desktop menu: the group's collections (each with its drawing) on the left; pointing at one shows three of its pieces;
-     quick links and a trade card on the right, so no column ends in empty space */
-  const mega = (group: Group) => {
-    const links = [...CATEGORIES.filter(c => c.group === group), ...(group === 'Decor' ? [FESTIVE] : [])];
-    const on = links.find(l => l.slug === peek);
-    const shown = on ? top3(productsIn(on.slug)) : featuredIn(group);
-    const open = menu === group;
-    return (
-      <div className={`mega ${open ? 'open' : ''}`} id={`mega-${group}`}>
-        <div className="mega-inner">
-          <div className="mega-col" onMouseLeave={() => setPeek(null)}>
-            <p className="t-caption muted">Shop {group}</p>
-            <ul className="mega-list">
-              {links.map(c => (
-                <li key={c.slug}>
-                  <Link href={`/shop/${c.slug}/`} onMouseEnter={() => setPeek(c.slug)} onFocus={() => setPeek(c.slug)} aria-current={on?.slug === c.slug || undefined}>
-                    <span className="mega-ico" aria-hidden="true">{open && <Hairline name={FIGURE[c.art]} />}</span>
-                    <span className="mega-list-text"><b>{c.name}</b><small>{productsIn(c.slug).length} pieces · {c.line}</small></span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <Link className="hd-link mega-all" href={`/catalog/?cat=${links.filter(l => l.slug !== 'festive').map(l => l.slug).join(',')}`}>Shop all {group.toLowerCase()}</Link>
-          </div>
-          <div className="mega-col">
-            <div className="mega-head">
-              <p className="t-caption muted">{on ? on.name : `Featured in ${group.toLowerCase()}`}</p>
-              {on && <Link className="hd-link" href={`/shop/${on.slug}/`}>View all {productsIn(on.slug).length}</Link>}
-            </div>
-            <div className="mega-tiles" key={on?.slug ?? group}>{shown.map(tile)}</div>
-          </div>
-          <div className="mega-col">
-            <p className="t-caption muted">Quick links</p>
-            <ul className="mega-small">
-              <li><Link href="/catalog/">Full catalog</Link></li>
-              <li><Link href="/#bulk">Bulk &amp; dealer orders</Link></li>
-              <li><a href="/arsha-export-catalogue.pdf" download>Download catalogue (PDF)</a></li>
-              <li><Link href="/contact/">Contact us</Link></li>
-              <li><a href={tel(SITE.phone)}>Call {SITE.phone}</a></li>
-            </ul>
-            <div className="mega-card">
-              <b>Buying for a store or export?</b>
-              <span>Dealer and export prices on every collection, with a video of any piece on WhatsApp.</span>
-              <a className="btn btn-gold btn-sm" href={wa(`Hi, I'd like dealer / export prices for your ${group.toLowerCase()} collection.`)} target="_blank" rel="noopener">Get trade prices</a>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
+    <button className="icon-btn bag-btn" aria-label={`Enquiry bag, ${count} items`} onClick={() => setOpen(true)}>
+      <BagIcon />{count > 0 && <span className="bag-count">{count}</span>}
+    </button>
+  </>);
 
   return (
     <>
       <Announce />
-      <header ref={header} className={`nav ${menu || search ? 'nav-open' : ''}`} onMouseLeave={() => setMenu(null)}>
+      <header ref={header} className={`nav ${menu || search ? 'nav-open' : ''}`} onMouseLeave={() => setMenu(false)}>
         <div className="nav-row">
           <Link href="/" className="nav-logo" aria-label={`${SITE.name} home`}>
             <img src="/brand/arsha-export-llp-logo.png" alt={SITE.name} />
           </Link>
-          <nav className="nav-links" aria-label="Main">
-            <Link href="/catalog/" aria-current={here('/catalog/')} onMouseEnter={() => setMenu(null)}>Catalog</Link>
-            {GROUPS.map(g => (
-              <button key={g} data-current={g === inGroup || undefined} aria-expanded={menu === g} aria-controls={`mega-${g}`} onMouseEnter={() => setMenu(g)} onClick={() => setMenu(menu === g ? null : g)}>{g}</button>
-            ))}
-            <Link href="/shop/festive/" aria-current={here('/shop/festive/')} onMouseEnter={() => setMenu(null)}>Festive</Link>
-            <Link href="/#bulk" onMouseEnter={() => setMenu(null)}>Bulk Orders</Link>
-            <Link href="/about/" aria-current={here('/about/')} onMouseEnter={() => setMenu(null)}>About</Link>
-            <Link href="/contact/" aria-current={here('/contact/')} onMouseEnter={() => setMenu(null)}>Contact</Link>
+          <nav className="nav-pages" aria-label="Main">
+            {/* the mouse opens it by pointing, so a click must not close it again; the keyboard (detail 0) toggles */}
+            <button data-current={['catalog', 'shop', 'product'].includes(root) || undefined} aria-expanded={menu} aria-controls="mega" onMouseEnter={show} onClick={e => (e.detail === 0 && menu ? setMenu(false) : show())}>Products<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+            {PAGES.map(l => <Link key={l.href} href={l.href} aria-current={path === l.href ? 'page' : undefined} onMouseEnter={() => setMenu(false)}>{l.label}</Link>)}
           </nav>
+          <button className="nav-search" aria-label={`Search ${PRODUCTS.length} pieces`} aria-expanded={search} onClick={openSearch}>
+            <SearchIcon /><span>Search {PRODUCTS.length} pieces</span>
+          </button>
           <div className="nav-icons">
-            <a className="icon-btn nav-desk" href={tel(SITE.phone)} aria-label={`Call ${SITE.phone}`}>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></svg>
+            <a className="icon-btn nav-call" href={tel(SITE.phone)} aria-label={`Call ${SITE.phone}`}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></svg>
             </a>
-            <button className="icon-btn" aria-label="Search" onClick={() => { setSearch(!search); setMenu(null); setTerm(''); }}>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-            </button>
-            <button className="icon-btn bag-btn" aria-label={`Enquiry bag, ${count} items`} onClick={() => setOpen(true)}>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
-              {count > 0 && <span className="bag-count">{count}</span>}
-            </button>
-            <a className="btn btn-dark nav-cta nav-desk" href={wa()} target="_blank" rel="noopener">Enquire</a>
-            <button className="icon-btn nav-burger" aria-label="Menu" aria-expanded={mobile} onClick={() => setMobile(!mobile)}>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{mobile ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 9h16M4 15h16" />}</svg>
+            {tools}
+            <a className="btn btn-dark nav-cta" href={wa()} target="_blank" rel="noopener">Enquire</a>
+            <button className="icon-btn nav-burger" aria-label="Menu" aria-expanded={mobile} onClick={() => { setMobile(!mobile); setSearch(false); }}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{mobile ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
             </button>
           </div>
         </div>
-        {GROUPS.map(g => <Fragment key={g}>{mega(g)}</Fragment>)}
-        <div className={`mega ${search ? 'open' : ''}`}>
+
+        {/* desktop: one panel for all products. The six ranges on the left, what the chosen one holds on the right */}
+        <div id="mega" className={`mega ${menu ? 'open' : ''}`} inert={!menu}>
+          <div className="mega-inner">
+            <ul className="mega-ranges">
+              {RANGES.map(r => (
+                <li key={r.id}><a href={rangeHref(r)} data-on={r === last || undefined} onMouseEnter={() => setLast(r)} onFocus={() => setLast(r)}><Hairline name={r.art} icon /><span><b>{r.name}</b><small>{r.cats.length > 1 ? `${r.cats.length} collections` : countOf(r.cats[0].slug)}</small></span></a></li>
+              ))}
+            </ul>
+            <ul key={last.id} className="mega-grid" style={{ '--n': opts.length > 5 ? 4 : opts.length } as React.CSSProperties}>
+              {opts.map(o => (
+                <li key={o.key}>
+                  <a href={o.href}>{o.img ? <Slot name={o.img} art={o.art} label={false} /> : <Hairline name={o.art} className="mega-fig" />}<b>{o.name}</b></a>
+                  {o.types.length > 0 ? <p>{o.types.map(t => <a key={t.t} href={t.href}>{t.t}</a>)}</p> : <span>{o.note}</span>}
+                </li>
+              ))}
+            </ul>
+            <p className="mega-foot">
+              <Link className="btn btn-dark btn-sm" href="/catalog/">Full catalog, {PRODUCTS.length} pieces</Link>
+              <a href="/arsha-export-catalogue.pdf" download>Download catalogue (PDF)</a>
+              <a href={wa(`Hi, I'd like dealer / export prices for your ${last.name.toLowerCase()} range.`)} target="_blank" rel="noopener">Get trade prices</a>
+            </p>
+          </div>
+        </div>
+        <div className={`mega ${search ? 'open' : ''}`} inert={!search}>
           <form className="mega-inner search-form" role="search" onSubmit={e => { e.preventDefault(); goSearch(term.trim()); }}>
             <div className="search-field">
               <label className="sr-only" htmlFor="site-search">Search products</label>
-              <input id="site-search" name="q" placeholder="Search jhumars, lamps, diyas…" autoComplete="off" autoFocus={search} key={String(search)} value={term} onChange={e => setTerm(e.target.value)} />
+              <input id="site-search" name="q" placeholder="Search name or material" autoComplete="off" autoFocus={search} key={String(search)} value={term} onChange={e => setTerm(e.target.value)} />
               {term && (
                 <button type="button" className="search-clear" aria-label="Clear search" onClick={() => setTerm('')}>
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -178,7 +145,7 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
                 {hits.length ? <div className="search-strip">{hits.slice(0, 10).map(p => (
                   <Link key={p.slug} href={`/product/${p.slug}/`}>
                     <span className={`search-ico ${photos.includes(p.slug) ? 'is-photo' : ''}`} aria-hidden="true">
-                      {photos.includes(p.slug) ? <Slot name={`${p.slug}-1`} label={false} /> : <Hairline name={FIGURE[categoryOf(p).art]} />}
+                      {photos.includes(p.slug) ? <Slot name={`${p.slug}-1`} label={false} /> : <Hairline name={artOf(p)} />}
                     </span>
                     <span>{p.name}</span>
                     <small>{categoryOf(p).name}</small>
@@ -195,52 +162,73 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
                 <div className="search-strip">
                   {cats.map(c => (
                     <Link key={c.slug} href={`/shop/${c.slug}/`}>
-                      <span className="search-ico" aria-hidden="true">{search && <Hairline name={FIGURE[c.art]} />}</span>
+                      <span className="search-ico" aria-hidden="true">{search && <Hairline name={c.art} />}</span>
                       <span>{c.name}</span>
                     </Link>
                   ))}
+                  {!words.length && (
+                    <Link href="/catalog/">
+                      <span className="search-ico search-all" aria-hidden="true">{PRODUCTS.length}</span>
+                      <span>Full catalog</span>
+                    </Link>
+                  )}
                 </div>
               </div>
             )}
           </form>
         </div>
       </header>
-      <div className={`scrim ${menu || search ? 'on' : ''}`} onClick={() => { setMenu(null); setSearch(false); }} />
+      <div className={`scrim ${menu || search || mobile ? 'on' : ''}`} onClick={() => { setMenu(false); setSearch(false); setMobile(false); }} />
+
+      {/* phones and tablets: a row per range that opens to its options */}
       <div className={`mobile-menu ${mobile ? 'open' : ''}`} inert={!mobile} style={top ? { top } : undefined}>
-        <ul>
-          <li><Link href="/">Home</Link></li>
-          <li><Link href="/catalog/">Full catalog</Link></li>
+        <ul className="mm-ranges">
+          {RANGES.map(r => (
+            <li key={r.id}>
+              <details name="range">
+                <summary>
+                  <span className="mm-pic">{mobile && <Hairline name={r.art} icon />}</span>
+                  <span className="mm-name"><b>{r.name}</b><small>{r.cats.length > 1 ? `${r.cats.length} collections` : countOf(r.cats[0].slug)}</small></span>
+                </summary>
+                <ul className="mm-options">
+                  <li className="mm-all"><a href={rangeHref(r)}>All {r.name}</a></li>
+                  {options(r).map(o => (
+                    <li key={o.key} className={o.types.length ? 'has-types' : undefined}>
+                      <a href={o.href}>{o.name}</a>
+                      {o.types.length > 0 && <p>{o.types.map(t => <a key={t.t} href={t.href}>{t.t}</a>)}</p>}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </li>
+          ))}
         </ul>
-        {GROUPS.map(g => {
-          const links = [...CATEGORIES.filter(c => c.group === g), ...(g === 'Decor' ? [{ slug: 'festive', name: 'Festive Collection' }] : [])];
-          // pointing at a collection shows three of its pieces; otherwise the group's featured ones
-          const shown = peek && links.some(l => l.slug === peek) ? top3(productsIn(peek)) : featuredIn(g);
-          return (
-            <div key={g} className="mobile-group" onMouseLeave={() => setPeek(null)}>
-              <p className="t-caption">{g}</p>
-              <ul className="mobile-sub">
-                {links.map(l => <li key={l.slug}><Link href={`/shop/${l.slug}/`} onMouseEnter={() => setPeek(l.slug)} onFocus={() => setPeek(l.slug)}>{l.name}</Link></li>)}
-              </ul>
-              <div className="mobile-tiles">{shown.map(tile)}</div>
-            </div>
-          );
-        })}
-        <ul>
-          <li><Link href="/#bulk">Bulk Orders</Link></li>
-          <li><Link href="/about/">About</Link></li>
-          <li><Link href="/contact/">Contact</Link></li>
+        <ul className="mm-links">
+          <li><Link href="/catalog/">Full catalog</Link></li>
+          {[{ href: '/saved/', label: 'Saved pieces' }, ...PAGES].map(l => <li key={l.href}><Link href={l.href} onClick={() => setMobile(false)}>{l.label}</Link></li>)}
         </ul>
         <div className="mobile-contact">
-          <a className="btn btn-primary btn-block" href={wa()} target="_blank" rel="noopener">Chat on WhatsApp</a>
-          <a className="btn btn-secondary btn-block" href={tel(SITE.phone)}>Call {SITE.phone}</a>
-          <a className="link-inline t-caption" href={`mailto:${SITE.email}`}>{SITE.email}</a>
+          <a className="btn btn-primary" href={wa()} target="_blank" rel="noopener">Chat on WhatsApp</a>
+          <a className="btn btn-secondary" href={tel(SITE.phone)}>Call {SITE.phone}</a>
         </div>
       </div>
+
+      {/* phones: the five things people reach for, under the thumb */}
+      <nav className="tabs" aria-label="Quick links">
+        <Link href="/" aria-current={!root ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-6v-6h-4v6H4z" /></svg>Home</Link>
+        <Link href="/catalog/" aria-current={root === 'catalog' || root === 'shop' ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>Catalog</Link>
+        <button aria-expanded={search} onClick={() => { if (!search) scrollTo({ top: 0 }); openSearch(); }}><SearchIcon />Search</button>
+        <button onClick={() => setOpen(true)} aria-label={`Enquiry bag, ${count} items`}><BagIcon />Bag{count > 0 && <span className="bag-count">{count}</span>}</button>
+        <a href={wa(piece ? `Hi, I'm interested in the ${piece.name}.` : undefined)} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4A8 8 0 1 1 8.400 19zM9 9c0 3.500 2.500 6 6 6l1-1.800-2-1-1 .9c-1-.4-1.700-1.100-2.100-2.100l.9-1-1-2z" /></svg>WhatsApp</a>
+      </nav>
     </>
   );
 }
 
-/* Announcement bar: rotates every 5 s, holds still on hover or focus, and can be closed for the visit. */
+const SearchIcon = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>;
+const BagIcon = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>;
+
+/* Top bar: the announcement rotates every 5 s and holds still on hover or focus. It can be closed for the visit. */
 function Announce() {
   const list = SITE.announcements;
   const [i, setI] = useState(0);
@@ -252,9 +240,8 @@ function Announce() {
     const t = setInterval(() => setI(n => (n + 1) % list.length), 5000);
     return () => clearInterval(t);
   }, [hold, closed, list.length]);
-  if (closed) return null;
   return (
-    <div className="announce t-caption" role="region" aria-label="Announcements"
+    <div className={`announce t-caption ${closed ? 'is-closed' : ''}`} role="region" aria-label="Announcements"
       onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}>
       <div className="announce-track">
         {list.map((a, n) => (

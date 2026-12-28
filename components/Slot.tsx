@@ -1,14 +1,15 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Hairline from './Hairline';
-import { FIGURE, type Art as ArtName } from '@/lib/data';
+import { type Art as ArtName } from '@/lib/data';
 
 const EXTS = ['webp', 'jpg', 'png'];
 
-/** Image space: loads /images/<name>.webp, then .jpg, then .png. Until one exists, shows a Hairline figure + the file name. */
-export default function Slot({ name, alt = '', art, className = '', label = true, eager = false }:
-  { name: string; alt?: string; art?: ArtName; className?: string; label?: boolean; eager?: boolean }) {
-  const [ext, setExt] = useState(0);
+/** Image space: loads /images/<name>.webp, then .jpg, then .png. Until one exists, shows a Hairline figure + the file name.
+    missing: there is known to be no photo, so none is asked for. */
+export default function Slot({ name, alt = '', art, className = '', label = true, eager = false, missing: none = false, children }:
+  { name: string; alt?: string; art?: ArtName; className?: string; label?: boolean; eager?: boolean; missing?: boolean; children?: React.ReactNode }) {
+  const [ext, setExt] = useState(none ? EXTS.length : 0);
   const [loaded, setLoaded] = useState(false);
   const missing = ext >= EXTS.length;
   const ref = useRef<HTMLImageElement>(null);
@@ -33,8 +34,9 @@ export default function Slot({ name, alt = '', art, className = '', label = true
           onError={() => setExt(e => e + 1)}
         />
       )}
-      {!loaded && art && <Hairline name={FIGURE[art]} className="slot-art" />}
+      {!loaded && art && <Hairline name={art} className="slot-art" />}
       {!loaded && label && <span className="slot-label">{name}</span>}
+      {children}
     </div>
   );
 }

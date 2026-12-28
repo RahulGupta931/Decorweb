@@ -7,38 +7,40 @@ import ProductView from './ProductView';
 import Slot from './Slot';
 import Hairline from './Hairline';
 import { useBag } from './Bag';
-import { CATEGORIES, FESTIVE, FIGURE, PRODUCTS, ROOMS, SITE, allCollections, categoryOf, productsIn, wa, type Product } from '@/lib/data';
+import { CATEGORIES, GROUPS as SHOP_GROUPS, PRODUCTS, RANGES, SITE, artOf, productsIn, spread, typeArt, typeHref, wa, type Product } from '@/lib/data';
 
 /* ============================================================
    Product catalog: search, faceted filters with counts, active chips, sort,
-   grid / list view, grouped-by-category view, load more, quick view,
+   grid / list view, browsing by range, load more, quick view,
    shareable URLs (?q=&cat=&mat=…) and print / save as PDF.
    `category` locks it to one collection (category pages).
    photos: slugs with real photos (first under "Featured"); covers: picture per collection, both worked out at build time.
-   Grids never leave a hole: a collection ends with a "view all" tile and the last page with an "ask us" tile,
-   each spanning whatever is left of the row (--s3 in the 3-column grid, --s2 in the 2-column one).
+   Browsing (no search or filters beyond collections) lists all six ranges and every collection in them, with or without pieces online.
+   Grids never leave a hole: an "ask us" tile spans whatever is left of the last row (--s3 in the 3-column grid, --s2 in the 2-column one on phones).
    ============================================================ */
 
-type Group = 'cat' | 'mat' | 'fin' | 'badge' | 'room';
+type Group = 'cat' | 'type' | 'mat' | 'fin' | 'badge' | 'room';
 type Filters = Record<Group, string[]>;
-const GROUPS: Group[] = ['cat', 'mat', 'fin', 'badge', 'room'];
-const TITLES: Record<Group, string> = { cat: 'Category', mat: 'Material', fin: 'Finish', badge: 'Highlights', room: 'Room' };
-const SORTS = { featured: 'Featured', new: 'New first', 'name-asc': 'Name A–Z', 'name-desc': 'Name Z–A' } as const;
+const GROUPS: Group[] = ['cat', 'type', 'mat', 'fin', 'badge', 'room'];
+const TITLES: Record<Group, string> = { cat: 'Collection', type: 'Type', mat: 'Material', fin: 'Finish', badge: 'Highlights', room: 'Room' };
+const SORTS = { featured: 'Featured', 'name-asc': 'Name A–Z', 'name-desc': 'Name Z–A' } as const;
 type Sort = keyof typeof SORTS;
 const PAGE = 12;
+const PREVIEW = 11; // pieces per collection while browsing; with the "see all" tile that fills both the 3 and the 2-column grid
 
 const valuesOf: Record<Group, (p: Product) => string[]> = {
   cat: p => [p.category],
+  type: p => (p.type ? [p.type] : []),
   mat: p => [p.material],
   fin: p => p.finishes.map(f => f.name),
   badge: p => p.badges,
   room: p => p.rooms,
 };
 const catName = (slug: string) => CATEGORIES.find(c => c.slug === slug)?.name ?? slug;
-const empty = (): Filters => ({ cat: [], mat: [], fin: [], badge: [], room: [] });
+const empty = (): Filters => ({ cat: [], type: [], mat: [], fin: [], badge: [], room: [] });
 
 function matches(p: Product, f: Filters, q: string[], skip?: Group) {
-  if (!q.every(w => `${p.name} ${p.tagline} ${p.material} ${catName(p.category)} ${p.description}`.toLowerCase().includes(w))) return false;
+  if (!q.every(w => `${p.name} ${p.type ?? ''} ${p.tagline} ${p.material} ${catName(p.category)} ${p.description} ${Object.values(p.specs).join(' ')}`.toLowerCase().includes(w))) return false;
   return GROUPS.every(g => g === skip || !f[g].length || valuesOf[g](p).some(v => f[g].includes(v)));
 }
 
@@ -70,9 +72,12 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
     GROUPS.forEach(g => f[g].length && u.set(g, f[g].join(',')));
     if (sort !== 'featured') u.set('sort', sort);
     if (view !== 'grid') u.set('view', view);
-    history.replaceState(null, '', `${location.pathname}${u.size ? `?${u}` : ''}`);
+    history.replaceState(null, '', `${location.pathname}${u.size ? `?${u}` : location.hash}`); // keep #range, or links to a range land at the top
     setShown(PAGE);
   }, [q, f, sort, view]);
+
+  // a static page draws this list only in the browser, after the browser has already looked for #range
+  useEffect(() => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' }); }, []);
 
   useEffect(() => {
     if (quick) dialog.current?.showModal(); else dialog.current?.close();
@@ -87,38 +92,39 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
     const byName = (a: Product, b: Product) => a.name.localeCompare(b.name);
     if (sort === 'name-asc') out.sort(byName);
     if (sort === 'name-desc') out.sort((a, b) => byName(b, a));
-    if (sort === 'new') out.sort((a, b) => +b.badges.includes('New') - +a.badges.includes('New'));
     if (sort === 'featured') out.sort((a, b) => +photos.includes(b.slug) - +photos.includes(a.slug));
     return out;
   }, [base, f, q, sort, photos]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* facet options + live counts (count = results if you picked that option, other groups kept) */
   const facets = useMemo(() => groups.map(g => {
-    const opts = [...new Set(base.flatMap(valuesOf[g]))];
-    if (g === 'cat') opts.sort((a, b) => CATEGORIES.findIndex(c => c.slug === a) - CATEGORIES.findIndex(c => c.slug === b));
-    else opts.sort();
+    // a collection page lists every type it makes, even ones with no pieces online yet
+    const own = g === 'type' && category ? CATEGORIES.find(c => c.slug === category)?.types ?? [] : [];
+    const opts = g === 'cat' ? CATEGORIES.map(c => c.slug) : [...new Set([...own, ...base.flatMap(valuesOf[g])])];
+    if (!own.length && g !== 'cat') opts.sort();
     const pool = base.filter(p => matches(p, f, words, g));
     return { g, opts: opts.map(v => ({ v, n: pool.filter(p => valuesOf[g](p).includes(v)).length })) };
-  }), [base, f, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  }).filter(x => x.opts.length), [base, f, q]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = (g: Group, v: string) => setF(prev => ({ ...prev, [g]: prev[g].includes(v) ? prev[g].filter(x => x !== v) : [...prev[g], v] }));
+  const types = facets.find(x => x.g === 'type')?.opts ?? [];
   const chips = GROUPS.flatMap(g => f[g].map(v => ({ g, v })));
   const clearAll = () => { setF(empty()); setQ(''); };
   const hex = (name: string) => base.flatMap(p => p.finishes).find(x => x.name === name)?.hex;
   const label = (g: Group, v: string) => (g === 'cat' ? catName(v) : v);
 
-  /* grouped view: default browse state on the full catalog */
-  const grouped = !category && sort === 'featured' && !f.cat.length;
-  const sections = grouped ? CATEGORIES.map(c => ({ c, items: results.filter(p => p.category === c.slug) })).filter(s => s.items.length) : [];
+  /* browsing: the full catalog, or the collections picked from it, by range */
+  const browse = !category && sort === 'featured' && !words.length && chips.every(c => c.g === 'cat');
+  const ranges = browse ? RANGES.map(r => ({ ...r, solo: r.cats.length === 1, cats: r.cats.filter(c => !f.cat.length || f.cat.includes(c.slug)) })).filter(r => r.cats.length) : [];
 
-  // highlight the jump link of the section in the middle of the screen
+  // highlight the jump link of the range in the middle of the screen
   const [active, setActive] = useState('');
   useEffect(() => {
-    if (!grouped) return;
+    if (!browse) return;
     const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && setActive(e.target.id)), { rootMargin: '-40% 0px -55% 0px' });
-    document.querySelectorAll('.cat-section').forEach(s => io.observe(s));
+    document.querySelectorAll('.cat-range').forEach(s => io.observe(s));
     return () => io.disconnect();
-  }, [grouped, sections.length]);
+  }, [browse, ranges.length]);
 
   const grid = (items: Product[], end?: React.ReactNode) => (
     <div className={view === 'list' ? 'plist' : 'pgrid catalog-grid'}>
@@ -130,6 +136,23 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
 
   return (
     <div className="catalog wide">
+      {/* a collection's types, all in view: photo, name, how many */}
+      {category && types.length > 1 && (
+        <div className="type-tiles" role="group" aria-label="Type">
+          <button aria-pressed={!f.type.length} onClick={() => setF(prev => ({ ...prev, type: [] }))}>
+            <span className="tt-pic"><Hairline name={CATEGORIES.find(c => c.slug === category)!.art} icon /></span><b>All</b><small>{base.length}</small>
+          </button>
+          {types.map(({ v, n }) => {
+            const p = base.find(p => p.type === v && photos.includes(p.slug));
+            return (
+              <button key={v} aria-pressed={f.type.includes(v)} disabled={!n && !f.type.includes(v)} onClick={() => toggle('type', v)}>
+                <span className="tt-pic">{p ? <Slot name={`${p.slug}-1`} label={false} /> : <Hairline name={typeArt(CATEGORIES.find(c => c.slug === category)!, v)} icon />}</span><b>{v}</b><small>{n}</small>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* toolbar */}
       <div className="cat-toolbar">
         <div className="cat-search">
@@ -164,16 +187,31 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
             <button className="icon-btn" onClick={() => setDrawer(false)} aria-label="Close filters"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
           </div>
           {category && (
-            <div className="facet">
+            <div className="facet facet-shop">
               <h3>Collections</h3>
               <Link className="facet-link" href="/catalog/">Full catalog</Link>
-              {[...CATEGORIES, FESTIVE].map(c => <Link key={c.slug} className="facet-link" href={`/shop/${c.slug}/`} aria-current={c.slug === category ? 'page' : undefined}>{c.name}</Link>)}
+              {SHOP_GROUPS.map(g => (
+                <div key={g} className="facet-group">
+                  <p className="t-caption muted">{g}</p>
+                  {CATEGORIES.filter(c => c.group === g).map(c => <Link key={c.slug} className="facet-link" href={`/shop/${c.slug}/`} aria-current={c.slug === category ? 'page' : undefined}>{c.name}</Link>)}
+                </div>
+              ))}
             </div>
           )}
-          {facets.map(({ g, opts }) => (
+          {facets.filter(({ g }) => !(category && g === 'type')).map(({ g, opts }) => (
             <fieldset className="facet" key={g}>
               <legend>{TITLES[g]}</legend>
-              {g === 'fin' ? (
+              {g === 'cat' ? RANGES.map(r => (
+                <div key={r.id} className="facet-range">
+                  {r.cats.length > 1 && <p>{r.name}</p>}
+                  {r.cats.map(c => (
+                    <label key={c.slug} className="facet-opt">
+                      <input type="checkbox" checked={f.cat.includes(c.slug)} onChange={() => toggle('cat', c.slug)} />
+                      <span>{c.name}</span><span className="facet-n">{opts.find(o => o.v === c.slug)?.n || ''}</span>
+                    </label>
+                  ))}
+                </div>
+              )) : g === 'fin' ? (
                 <div className="facet-swatches">
                   {opts.map(({ v, n }) => (
                     <button key={v} className="facet-swatch" aria-pressed={f.fin.includes(v)} disabled={!n && !f.fin.includes(v)} onClick={() => toggle('fin', v)} title={`${v} (${n})`}>
@@ -201,14 +239,14 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
           ))}
           <div className="cat-filters-foot">
             <button className="btn btn-sm btn-quiet" onClick={clearAll}>Clear all</button>
-            <button className="btn btn-sm btn-primary" onClick={() => setDrawer(false)}>Show {results.length} products</button>
+            <button className="btn btn-sm btn-primary" onClick={() => setDrawer(false)}>Show results</button>
           </div>
         </aside>
 
         {/* results */}
         <div className="cat-results">
           <div className="cat-status">
-            <p className="t-body-sm muted" aria-live="polite">{results.length} {results.length === 1 ? 'product' : 'products'}{q && <> for “{q}”</>}</p>
+            <p className="t-body-sm muted" aria-live="polite">{browse && !results.length ? 'Designs on request' : `${results.length} ${results.length === 1 ? 'product' : 'products'}`}{q && <> for “{q}”</>}</p>
             {/* phones and tablets: printing to PDF there is awkward or missing (in-app browsers), so they download the ready-made catalogue */}
             <a className="pdf-dl link-inline t-body-sm" href="/arsha-export-catalogue.pdf" download>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg>Download catalogue (PDF)
@@ -223,7 +261,7 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
             )}
           </div>
 
-          {results.length === 0 ? (
+          {!browse && results.length === 0 ? (
             <div className="empty">
               <p className="t-body-lg">No products match these filters.</p>
               <p className="t-body-sm muted">Try removing a filter, or ask us: the showroom has far more than we show online.</p>
@@ -232,26 +270,56 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
                 <a className="btn btn-sm btn-primary" href={ask} target="_blank" rel="noopener">Ask on WhatsApp</a>
               </div>
             </div>
-          ) : grouped ? (
+          ) : browse ? (
             <>
-              <nav className="jump" aria-label="Jump to category">
-                {sections.map(s => <a key={s.c.slug} href={`#sec-${s.c.slug}`} aria-current={active === `sec-${s.c.slug}` ? 'true' : undefined}>{s.c.name} <span>{s.items.length}</span></a>)}
+              <nav className="jump" aria-label="Jump to a range">
+                {ranges.map(r => <a key={r.id} href={`#${r.id}`} aria-current={active === r.id ? 'true' : undefined}><Hairline name={r.art} icon />{r.short}</a>)}
               </nav>
-              {sections.map(s => {
-                const cover = covers[s.c.slug];
+              {ranges.map(r => {
+                const online = r.cats.filter(c => productsIn(c.slug).length);
+                const ask = r.cats.filter(c => !productsIn(c.slug).length);
                 return (
-                  <section key={s.c.slug} id={`sec-${s.c.slug}`} className="cat-section" aria-labelledby={`h-${s.c.slug}`}>
-                    <div className="cat-section-head">
-                      <h2 className="d-md" id={`h-${s.c.slug}`}>{s.c.name}</h2>
-                      <span className="t-body-sm muted">{s.items.length} {s.items.length === 1 ? 'piece' : 'pieces'}</span>
-                    </div>
-                    {grid(s.items, (
-                      <Link className={`ctile cat-fill ${cover?.photo ? 'is-photo' : ''}`} href={`/shop/${s.c.slug}/`} style={fill(s.items.length)}>
-                        {cover && <Slot name={cover.img} alt="" art={s.c.art} label={false} />}
-                        <span className="ctile-text"><b>All {s.c.name}</b><small>{s.c.line}</small></span>
-                        <span className="ctile-go" aria-hidden="true">→</span>
-                      </Link>
-                    ))}
+                  <section key={r.id} id={r.id} className="cat-range" aria-labelledby={`h-${r.id}`}>
+                    <h2 className="d-lg" id={`h-${r.id}`}>{r.name}</h2>
+                    {online.map(c => {
+                      const items = results.filter(p => p.category === c.slug);
+                      const long = items.length > PREVIEW + 1;
+                      return (
+                        <section key={c.slug} className="cat-section" aria-label={c.name}>
+                          <div className="cat-section-head">
+                            {/* the range title already names its only collection */}
+                            {!r.solo && <h3 className="d-md"><Link href={`/shop/${c.slug}/`}>{c.name}</Link></h3>}
+                            {c.types && <ul className="cat-types">{c.types.map(t => <li key={t}><Link href={typeHref(c, t)}>{t}</Link></li>)}</ul>}
+                          </div>
+                          {long ? grid(spread(items).slice(0, PREVIEW), (
+                            <Link className="cat-ask cat-all" style={fill(PREVIEW)} href={`/shop/${c.slug}/`}>
+                              <Slot name={`${spread(items)[PREVIEW].slug}-1`} art={c.art} label={false} />
+                              <b>See all {items.length}</b>
+                              <span>{c.name} <i aria-hidden="true">→</i></span>
+                            </Link>
+                          )) : grid(items, (
+                            <a className={`cat-ask ${items.length % 3 ? '' : 'none3'} ${items.length % 2 ? '' : 'none2'}`} style={fill(items.length)} href={wa(`Hi, please send more designs and prices for: ${c.name}.`)} target="_blank" rel="noopener">
+                              <b>More {c.name.toLowerCase()}</b>
+                              <span>Ask on WhatsApp for designs that are not online yet <i aria-hidden="true">→</i></span>
+                            </a>
+                          ))}
+                        </section>
+                      );
+                    })}
+                    {ask.length > 0 && (
+                      <ul className="cat-more">
+                        {ask.map(c => (
+                          <li key={c.slug}>
+                            <Link href={`/shop/${c.slug}/`}>
+                              <Slot name={covers[c.slug]?.img ?? `nav-${c.slug}`} art={c.art} missing={covers[c.slug]?.photo === false} label={false} />
+                              {!r.solo && <b>{c.name}</b>}
+                              <span>{c.types ? c.types.join(', ') : c.line}</span>
+                              <em>Designs on request</em>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </section>
                 );
               })}
@@ -298,7 +366,7 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
           </p>
         </header>
         <div className="ps-intro">
-          <h1>{category ? allCollections.find(c => c.slug === category)?.name : 'Product catalogue'}</h1>
+          <h1>{category ? CATEGORIES.find(c => c.slug === category)?.name : 'Product catalogue'}</h1>
           <p>{results.length} pieces{results.length < base.length && ` (filtered from ${base.length})`}, made in our own workshop. Prices on request: send the codes on WhatsApp for prices, stock and export quotes.</p>
         </div>
         {CATEGORIES.map(c => ({ c, items: results.filter(p => p.category === c.slug) })).filter(s => s.items.length).map(s => (
@@ -310,7 +378,7 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
                   {photos.includes(p.slug)
                     // small print copy (npm run catalogue makes them); the full photo if it is missing
                     ? <div className="slot is-loaded"><img src={`/images/print/${p.slug}-1.jpg`} alt="" onError={e => { const i = e.currentTarget; if (i.src.includes('/print/')) i.src = `/images/${p.slug}-1.webp`; }} /></div>
-                    : <div className="slot"><Hairline name={FIGURE[categoryOf(p).art]} className="slot-art" /></div>}
+                    : <div className="slot"><Hairline name={artOf(p)} className="slot-art" /></div>}
                   <div>
                     <h3>{p.name}</h3>
                     <p className="ps-code">Code {p.slug}</p>

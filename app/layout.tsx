@@ -7,7 +7,7 @@ import { BagProvider } from '@/components/Bag';
 import WaFloat from '@/components/WaFloat';
 import JsonLd from '@/components/JsonLd';
 import { SITE } from '@/lib/data';
-import { PHOTO_SLUGS } from '@/lib/photos';
+import { HAVE } from '@/lib/photos';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 // condensed display face for the home page's banner and section headlines
@@ -16,7 +16,7 @@ const cond = Barlow_Condensed({ subsets: ['latin'], weight: ['500', '600'], vari
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: `${SITE.name} | ${SITE.tagline} of Lighting & Home Décor`, template: `%s | ${SITE.name}` },
-  description: `${SITE.name}, Noida: manufacturer and exporter of jhumars, lamps, jhalar lights, table pots, clay and ceramic décor. Wholesale, retail and export orders.`,
+  description: `${SITE.name}, Noida: manufacturer and exporter of home décor (lighting, lamp shades, small furniture, ceramics, knobs and handles) and garden décor (rain chains, bird baths, planters). Wholesale, retail and export orders.`,
   openGraph: { siteName: SITE.name, type: 'website' },
 };
 
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <a className="skip-link" href="#main">Skip to content</a>
         <BagProvider>
-          <Nav photos={PHOTO_SLUGS} />
+          <Nav photos={HAVE} />
           <main id="main" tabIndex={-1}>{children}</main>
           <Footer />
           <WaFloat />

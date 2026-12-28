@@ -7,7 +7,7 @@ import { PRODUCTS, wa } from '@/lib/data';
 export default function WaFloat() {
   const path = usePathname();
   const { open } = useBag();
-  const p = PRODUCTS.find(x => path?.startsWith(`/product/${x.slug}`));
+  const p = PRODUCTS.find(x => path === `/product/${x.slug}/`);
   if (open) return null;
   return (
     <a className="wa-float" href={wa(p ? `Hi, I'm interested in the ${p.name}.` : undefined)} target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">

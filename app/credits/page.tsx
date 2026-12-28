@@ -1,24 +1,35 @@
+import Link from 'next/link';
+import Slot from '@/components/Slot';
+import { RangeCards } from '@/components/Cards';
+import { CATEGORIES } from '@/lib/data';
 import credits from '@/lib/photo-credits.json';
 
 export const metadata = { title: 'Photo credits', alternates: { canonical: '/credits/' }, robots: { index: false } };
 
-/* Stand-in stock photos (Openverse) and who took them; CC BY photos must be credited. Generated with the images. */
+/* Stand-in stock photos (Openverse) and who took them; CC BY photos must be credited. */
 export default function Credits() {
   return (
-    <section className="section">
-      <div className="container prose">
-        <h1 className="t-display-md">Photo credits</h1>
-        <p className="t-body-md">Some photos on this site are openly licensed stock images, used until our own product photography replaces them.</p>
-        <ul className="t-body-sm" style={{ display: 'grid', gap: 8 }}>
-          {credits.map(c => (
+    <div className="brand">
+      <header className="wide ct-head">
+        <h1 className="d-xl">Photo credits</h1>
+        <div><p>These openly licensed photos stand in for collections that have no photos of our own yet.</p></div>
+      </header>
+      <ul className="wide crd">
+        {credits.map(c => {
+          const img = c.file.replace(/\.\w+$/, ''), cat = CATEGORIES.find(x => `nav-${x.slug}` === img);
+          return (
             <li key={c.file}>
-              <b>{c.file}</b>: <a className="link-inline" href={c.source} target="_blank" rel="noopener">{c.title || 'Untitled'}</a>
-              {c.creator && <> by {c.creatorUrl ? <a className="link-inline" href={c.creatorUrl} target="_blank" rel="noopener">{c.creator}</a> : c.creator}</>}
-              {', '}{c.licenseUrl ? <a className="link-inline" href={c.licenseUrl} target="_blank" rel="noopener">{c.license}</a> : c.license}
+              <Slot name={img} label={false} />
+              <div>
+                {cat && <b><Link href={`/shop/${cat.slug}/`}>{cat.name}</Link></b>}
+                <p><a className="link-inline" href={c.source} target="_blank" rel="noopener">{c.title || 'Untitled'}</a>{c.creator && <> by {c.creatorUrl ? <a className="link-inline" href={c.creatorUrl} target="_blank" rel="noopener">{c.creator}</a> : c.creator}</>}</p>
+                <small>{c.licenseUrl ? <a className="link-inline" href={c.licenseUrl} target="_blank" rel="noopener">{c.license}</a> : c.license}</small>
+              </div>
             </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+          );
+        })}
+      </ul>
+      <section className="section section-soft"><div className="wide"><RangeCards /></div></section>
+    </div>
   );
 }

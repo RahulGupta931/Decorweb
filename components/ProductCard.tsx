@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import Slot from './Slot';
 import { useBag } from './Bag';
-import { type Product, categoryOf, priceLabel } from '@/lib/data';
+import { SaveButton } from './Saved';
+import { type Product, artOf, categoryOf, imagesOf, priceLabel } from '@/lib/data';
 
 /* One product, same structure everywhere: image, category, name, tagline, finishes, sizes, price, actions.
    `list` = wide row layout for the catalog's list view. `onQuickView` shows the Quick view button. */
@@ -12,8 +13,9 @@ export default function ProductCard({ p, list = false, onQuickView }: { p: Produ
   return (
     <article className={`pcard ${list ? 'pcard-list' : ''}`}>
       <div className="pcard-media">
-        <Slot name={`${p.slug}-1`} alt={`${p.name}, ${p.material}`} art={cat.art} />
-        <Slot name={`${p.slug}-2`} className="alt" label={false} />
+        <Slot name={`${p.slug}-1`} alt={`${p.name}, ${p.material}`} art={artOf(p)} missing={p.photos === 0} />
+        {imagesOf(p).length > 1 && <Slot name={`${p.slug}-2`} className="alt" label={false} />}
+        <SaveButton p={p} />
         {p.badges.length > 0 && (
           <div className="pcard-badges">{p.badges.map(b => <span key={b} className={`pill pill-${b.toLowerCase()}`}>{b}</span>)}</div>
         )}

@@ -15,7 +15,7 @@ export default function ExportStrip({ about }: { about?: string }) {
         <p className="xs-text">Send your list and destination. We make every piece in our own Noida workshop and reply with export pricing.</p>
         <div className="xs-ctas">
           <a className="btn btn-gold" href={wa(`Hi, I am an importer. Please send your export price list${about ? ` for ${about}` : ''}.`)} target="_blank" rel="noopener">Request export price list</a>
-          <Link className="btn btn-secondary" href="/#export">Export details</Link>
+          <Link className="btn btn-secondary" href="/trade/">Export details</Link>
         </div>
       </div>
     </section>

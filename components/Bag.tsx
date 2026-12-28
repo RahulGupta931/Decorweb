@@ -2,23 +2,28 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Slot from './Slot';
-import { PRODUCTS, SITE, categoryOf, wa } from '@/lib/data';
+import { PRODUCTS, SITE, artOf, refOf, wa } from '@/lib/data';
 
 /* Enquiry bag: customers collect products, then send the whole list on WhatsApp. Saved in the browser. */
 export type BagItem = { slug: string; finish: string; size: string; qty: number };
-type Bag = { items: BagItem[]; add: (i: BagItem) => void; setQty: (i: number, q: number) => void; remove: (i: number) => void; clear: () => void; open: boolean; setOpen: (o: boolean) => void };
+type Bag = { items: BagItem[]; add: (i: BagItem) => void; setQty: (i: number, q: number) => void; remove: (i: number) => void; clear: () => void; open: boolean; setOpen: (o: boolean) => void; saved: string[]; toggleSave: (slug: string) => void; clearSaved: () => void; ready: boolean };
 
 const Ctx = createContext<Bag | null>(null);
 export const useBag = () => useContext(Ctx)!;
-const KEY = 'decor-bag';
+const KEY = 'decor-bag', SAVED = 'decor-saved';
 
 export function BagProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<BagItem[]>([]);
   const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [ready, setReady] = useState(false); // storage read: until then the Saved page must not say it is empty
   useEffect(() => {
+    try { setSaved((JSON.parse(localStorage.getItem(SAVED) || '[]') as string[]).filter(s => PRODUCTS.some(p => p.slug === s))); } catch { /* corrupt storage: start empty */ }
+    setReady(true);
     try { setItems((JSON.parse(localStorage.getItem(KEY) || '[]') as BagItem[]).filter(i => PRODUCTS.some(p => p.slug === i.slug))); } catch { /* corrupt storage: start empty */ }
   }, []);
   const save = (next: BagItem[]) => { setItems(next); localStorage.setItem(KEY, JSON.stringify(next)); };
+  const keep = (next: string[]) => { setSaved(next); localStorage.setItem(SAVED, JSON.stringify(next)); };
   const bag: Bag = {
     items, open, setOpen,
     // functional update: several adds in one click (a room set) must each see the last one
@@ -34,6 +39,9 @@ export function BagProvider({ children }: { children: React.ReactNode }) {
     setQty: (i, q) => save(items.map((x, j) => (j === i ? { ...x, qty: Math.max(1, Math.min(9999, q || 1)) } : x))),
     remove: i => save(items.filter((_, j) => j !== i)),
     clear: () => save([]),
+    saved, ready,
+    toggleSave: slug => keep(saved.includes(slug) ? saved.filter(s => s !== slug) : [slug, ...saved]),
+    clearSaved: () => keep([]),
   };
   return <Ctx.Provider value={bag}>{children}<BagDrawer /></Ctx.Provider>;
 }
@@ -56,7 +64,7 @@ function BagDrawer() {
   const pieces = items.reduce((n, i) => n + i.qty, 0);
   const message = 'Hi, I would like a quote for:\n' + items.map((it, n) => {
     const p = PRODUCTS.find(x => x.slug === it.slug)!;
-    return `${n + 1}. ${p.name} (${it.finish}, ${it.size}) × ${it.qty}`;
+    return `${n + 1}. ${p.name}, ref. ${refOf(p)} (${it.finish}, ${it.size}) × ${it.qty}`;
   }).join('\n');
   return (
     <>
@@ -78,7 +86,7 @@ function BagDrawer() {
                 const p = PRODUCTS.find(x => x.slug === it.slug)!;
                 return (
                   <li key={`${it.slug}-${it.finish}-${it.size}`}>
-                    <Slot name={`${p.slug}-1`} art={categoryOf(p).art} label={false} className="bag-thumb" />
+                    <Slot name={`${p.slug}-1`} art={artOf(p)} missing={p.photos === 0} label={false} className="bag-thumb" />
                     <div className="bag-info">
                       <Link href={`/product/${p.slug}/`} onClick={() => setOpen(false)} className="bag-name">{p.name}</Link>
                       <span className="t-caption muted">{it.finish} · {it.size}</span>

@@ -1,10 +1,8 @@
 import Link from 'next/link';
-import { CATEGORIES, FESTIVE, MARKETS, isRtl } from '@/lib/data';
+import { MARKETS, isRtl } from '@/lib/data';
 
 type Item = { label: string; href?: string; lang?: string };
 
-/** Every collection, as links. */
-export const COLLECTIONS_TICKER: Item[] = [...CATEGORIES, FESTIVE].map(c => ({ label: c.name, href: `/shop/${c.slug}/` }));
 /** Export markets in their own language. */
 export const MARKETS_TICKER: Item[] = [...MARKETS.map(m => ({ label: m.native, lang: m.lang })), { label: 'Worldwide' }];
 
