@@ -11,11 +11,12 @@ import { CATEGORIES, GROUPS as SHOP_GROUPS, PRODUCTS, RANGES, SITE, artOf, produ
 
 /* ============================================================
    Product catalog: search, faceted filters with counts, active chips, sort,
-   grid / list view, browsing by range, load more, quick view,
+   grid / list view, browsing by range, quick view,
    shareable URLs (?q=&cat=&mat=…) and print / save as PDF.
    `category` locks it to one collection (category pages).
    photos: slugs with real photos (first under "Featured"); covers: picture per collection, both worked out at build time.
    Browsing (no search or filters beyond collections) lists all six ranges and every collection in them, with or without pieces online.
+   A collection page shows every piece it has, under a heading per type; filters, search and sorting give one plain grid.
    Grids never leave a hole: an "ask us" tile spans whatever is left of the last row (--s3 in the 3-column grid, --s2 in the 2-column one on phones).
    ============================================================ */
 
@@ -25,7 +26,6 @@ const GROUPS: Group[] = ['cat', 'type', 'mat', 'fin', 'badge', 'room'];
 const TITLES: Record<Group, string> = { cat: 'Collection', type: 'Type', mat: 'Material', fin: 'Finish', badge: 'Highlights', room: 'Room' };
 const SORTS = { featured: 'Featured', 'name-asc': 'Name A–Z', 'name-desc': 'Name Z–A' } as const;
 type Sort = keyof typeof SORTS;
-const PAGE = 12;
 const PREVIEW = 11; // pieces per collection while browsing; with the "see all" tile that fills both the 3 and the 2-column grid
 
 const valuesOf: Record<Group, (p: Product) => string[]> = {
@@ -60,7 +60,6 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
   });
   const [sort, setSort] = useState<Sort>(() => (params.get('sort') as Sort) in SORTS ? (params.get('sort') as Sort) : 'featured');
   const [view, setView] = useState<'grid' | 'list'>(() => (params.get('view') === 'list' ? 'list' : 'grid'));
-  const [shown, setShown] = useState(PAGE);
   const [drawer, setDrawer] = useState(false);
   const [quick, setQuick] = useState<Product | null>(null);
   const [more, setMore] = useState<Group[]>([]);
@@ -73,7 +72,6 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
     if (sort !== 'featured') u.set('sort', sort);
     if (view !== 'grid') u.set('view', view);
     history.replaceState(null, '', `${location.pathname}${u.size ? `?${u}` : location.hash}`); // keep #range, or links to a range land at the top
-    setShown(PAGE);
   }, [q, f, sort, view]);
 
   // a static page draws this list only in the browser, after the browser has already looked for #range
@@ -115,6 +113,7 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
 
   /* browsing: the full catalog, or the collections picked from it, by range */
   const browse = !category && sort === 'featured' && !words.length && chips.every(c => c.g === 'cat');
+  const byType = !!category && types.length > 1 && sort === 'featured' && !words.length && !chips.length;
   const ranges = browse ? RANGES.map(r => ({ ...r, solo: r.cats.length === 1, cats: r.cats.filter(c => !f.cat.length || f.cat.includes(c.slug)) })).filter(r => r.cats.length) : [];
 
   // highlight the jump link of the range in the middle of the screen
@@ -324,23 +323,25 @@ export default function Catalog({ category, photos = [], covers = {} }: { catego
                 );
               })}
             </>
-          ) : (
-            <>
-              {grid(results.slice(0, shown), shown >= results.length && (
-                <a className="ctile ctile-all cat-fill" href={ask} target="_blank" rel="noopener" style={fill(results.length)}>
-                  <span className="ctile-text"><b>Can’t find it?</b><small>The workshop makes more than we show online. Ask us on WhatsApp.</small></span>
-                  <span className="ctile-go" aria-hidden="true">→</span>
+          ) : byType ? types.filter(t => t.n).map(({ v, n }) => (
+            <section key={v} className="cat-section" aria-label={v}>
+              <div className="cat-section-head">
+                <h2 className="d-md">{v}</h2>
+                <span className="t-body-sm muted">{n} {n === 1 ? 'design' : 'designs'}</span>
+              </div>
+              {grid(results.filter(p => p.type === v), (
+                <a className={`cat-ask ${n % 3 ? '' : 'none3'} ${n % 2 ? '' : 'none2'}`} style={fill(n)} href={wa(`Hi, please send more designs and prices for: ${v}.`)} target="_blank" rel="noopener">
+                  <b>More designs</b>
+                  <span>Ask on WhatsApp for designs that are not online yet <i aria-hidden="true">→</i></span>
                 </a>
               ))}
-              {shown < results.length && (
-                <div className="load-more">
-                  <p className="t-caption muted">Showing {shown} of {results.length}</p>
-                  <div className="progress"><span style={{ width: `${(shown / results.length) * 100}%` }} /></div>
-                  <button className="btn btn-secondary" onClick={() => setShown(s => s + PAGE)}>Load more</button>
-                </div>
-              )}
-            </>
-          )}
+            </section>
+          )) : grid(results, (
+            <a className="ctile ctile-all cat-fill" href={ask} target="_blank" rel="noopener" style={fill(results.length)}>
+              <span className="ctile-text"><b>Can’t find it?</b><small>The workshop makes more than we show online. Ask us on WhatsApp.</small></span>
+              <span className="ctile-go" aria-hidden="true">→</span>
+            </a>
+          ))}
         </div>
       </div>
 

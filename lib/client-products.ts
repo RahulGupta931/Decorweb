@@ -256,4 +256,8 @@ export const CLIENT_PRODUCTS: Product[] = [
   piece('WD-08', 'home-accents', 'Wall Décor', 'peacock-spiral-glaze-plate', 'Peacock Spiral Glaze Plate', 'Spiral with a shimmering glaze', 'Ceramic', ['Teal'], 'Blue, green, brown', 1),
   piece('WD-09', 'home-accents', 'Wall Décor', 'blue-scroll-medallion-plate', 'Blue Scroll Medallion Plate', 'Large scroll design', 'Ceramic', ['Dark blue'], 'Cream, dark blue', 1),
   piece('WD-10', 'home-accents', 'Wall Décor', 'boho-sun-and-rainbow-plates', 'Boho Sun and Rainbow Plates (set of 4)', 'Four abstract sun, hill and leaf designs', 'Ceramic', ['Multicolour'], 'White, orange, red, yellow, green', 1),
+  /* Plates from the sets above that also came with a photo of their own */
+  piece('WD-11', 'home-accents', 'Wall Décor', 'blue-daisy-tile-plate', 'Blue Daisy Tile Plate', 'White daisies in linked circles', 'Ceramic', ['Blue'], 'Blue, white', 1),
+  piece('WD-12', 'home-accents', 'Wall Décor', 'black-and-white-chevron-plate', 'Black and White Chevron Plate', 'Rows of arrow shapes with a hook to hang it', 'Ceramic', ['Black'], 'Black, white', 1),
+  piece('WD-13', 'home-accents', 'Wall Décor', 'black-and-white-dot-plate', 'Black and White Dot Plate', 'Scattered dots and a black rim with a hook to hang it', 'Ceramic', ['White'], 'White, black', 1),
 ];

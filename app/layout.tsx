@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter, Barlow_Condensed } from 'next/font/google';
 import './globals.css';
+import './theme.css'; // the Emberline look (DESIGN.md); remove this line for the look before it
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import { BagProvider } from '@/components/Bag';

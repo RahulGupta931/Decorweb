@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { PIECES } from './showroom/pieces';
+import { PIECES as ALL } from './showroom/pieces';
 import type { Room } from './showroom/room';
 
+const PIECES = ALL.slice(0, 5); // the banner keeps its own five
 const START = PIECES.map(x => ({ pouf: 1, stool: 2, 'c-table': 1 } as Record<string, number>)[x.id] ?? 0); // piece 0 in this finish is the still picture
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -56,7 +57,7 @@ export default function RoomHero({ children }: { children: React.ReactNode }) {
         <picture><source media="(max-width: 900px)" srcSet="/showroom/hero-tall.webp" /><img src="/showroom/hero-wide.webp" alt="Our drum pouf with ring handle in a sunlit room" fetchPriority="high" /></picture>
         <canvas ref={canvas} aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
         {live && <>
-          <p className="sr-only" data-now={x.id}>In 3D: {x.p.name}</p>
+          <p className="sr-only" data-now={x.id}>In 3D: {x.name}</p>
           <button className="rh-step rh-prev" aria-label="Previous piece" onClick={() => go(on - 1, -1)} {...soon(on - 1)}><Arrow /></button>
           <button className="rh-step" aria-label="Next piece" onClick={() => go(on + 1, 1)} {...soon(on + 1)}><Arrow /></button>
         </>}

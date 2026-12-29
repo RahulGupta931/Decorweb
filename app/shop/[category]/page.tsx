@@ -5,6 +5,7 @@ import PageBanner from '@/components/PageBanner';
 import Hairline from '@/components/Hairline';
 import { PieceRow, RelatedCollections } from '@/components/Cards';
 import ExportStrip from '@/components/ExportStrip';
+import { PIECES } from '@/components/showroom/pieces';
 import { CATEGORIES, RANGES, countOf, productsIn, spread, STEPS, typeArt, wa } from '@/lib/data';
 import { COVERS, PHOTO_SLUGS, goesWith, hasPhoto, photosFirst, siblings, wallOf } from '@/lib/photos';
 
@@ -22,6 +23,7 @@ export default async function Category({ params }: { params: Promise<{ category:
   if (!c) notFound();
   const items = productsIn(c.slug);
   const shots = spread(photosFirst(items)).filter(p => PHOTO_SLUGS.includes(p.slug)).map(p => p.slug).slice(0, 15);
+  const shown = PIECES.find(x => x.slug === c.slug);
   const name = c.name.toLowerCase(), hero = hasPhoto(`${c.slug}-hero`); // a banner photo of its own wins over the moving pieces
   return (
     <div className="brand">
@@ -46,7 +48,8 @@ export default async function Category({ params }: { params: Promise<{ category:
               <div>
                 <h2 className="d-lg">{c.types ? 'What we make' : 'How to order'}</h2>
                 <p>Designs in this collection are not online yet. Tell us what you need and we send photos, sizes and prices on WhatsApp.</p>
-                <a className="btn btn-primary" href={wa(`Hi, please send designs and prices for your ${name}.`)} target="_blank" rel="noopener">Ask for {name}</a>
+                <a className="btn btn-secondary" href={wa(`Hi, please send designs and prices for your ${name}.`)} target="_blank" rel="noopener">Ask for {name}</a>
+                {shown && <p><a className="link-inline" href={`/showroom/#${shown.id}`}>See an example in 3D</a></p>}
               </div>
               {c.types
                 ? <ul>{c.types.map(t => <li key={t}><a href={wa(`Hi, please send designs and prices for: ${t} (${c.name}).`)} target="_blank" rel="noopener"><Hairline name={typeArt(c, t)} icon /><b>{t}</b><small>Ask for designs</small></a></li>)}</ul>

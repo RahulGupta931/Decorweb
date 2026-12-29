@@ -1,116 +1,80 @@
 import Link from 'next/link';
-import Slot from '@/components/Slot';
 import Hero from '@/components/Hero';
-import Head from '@/components/SectionHead';
-import RangeExplorer from '@/components/RangeExplorer';
-import Lamps from '@/components/Lamps';
-import Sets from '@/components/Sets';
-import ColourShelf from '@/components/ColourShelf';
-import { QuoteBuilder, SizeGuide } from '@/components/HomeClient';
-import { ExportMap, Journey, Points } from '@/components/Cards';
-import { RecentlyViewed } from '@/components/Saved';
-import { CATEGORIES, FAQ, LIGHTING, PRODUCTS, RANGES, REVIEWS, SHOW_STATS, STATS, catalogHref, countOf, optionsOf, rangeHref, spread, type Art } from '@/lib/data';
-import { COLOURS, HAVE, PHOTO_SLUGS } from '@/lib/photos';
+import Motion, { MovingBanner } from '@/components/home/Motion';
+import PieceStage, { type Chapter } from '@/components/home/PieceStage';
+import { ProductRanges, RequestRanges } from '@/components/home/Categories';
+import { Journey, Points } from '@/components/Cards';
+import { QuoteBuilder } from '@/components/HomeClient';
+import { PIECES } from '@/components/showroom/pieces';
+import { PRODUCTS, RANGES, countOf, productsIn, rangeHref, spread, type Art } from '@/lib/data';
+import { PHOTO_SLUGS } from '@/lib/photos';
+import './home.css';
 
 export const metadata = { alternates: { canonical: '/' } };
 
-/* What an importer gets from buying at the maker (facts already stated across the site). */
-const EXPORT_FACTS: { title: string; text: string; art: Art }[] = [
-  { title: 'Packed for fragile', text: 'Glass, ceramic and terracotta are packed to travel safely.', art: 'parcel' },
+/* What a buyer gets from buying at the maker (facts already stated across the site). */
+const FACTS: { title: string; text: string; art: Art }[] = [
+  { title: 'Made by us', text: 'Every piece comes out of our own Noida workshop.', art: 'pin' },
   { title: 'Maker’s prices', text: 'Dealer and bulk rates on every collection.', art: 'tag' },
-  { title: 'See it on video', text: 'Any piece shown switched on, live on WhatsApp.', art: 'video' },
-  { title: 'Mixed orders', text: 'Home and garden décor in one order.', art: 'list' },
+  { title: 'See it on video', text: 'Any piece shown live on WhatsApp before you order.', art: 'video' },
+  { title: 'Packed for fragile', text: 'Glass, ceramic and terracotta are packed to travel safely.', art: 'parcel' },
 ];
 
-const EXPLORE = RANGES.map(r => ({ id: r.id, name: r.name, short: r.short, line: r.line, art: r.art, img: r.img, href: rangeHref(r), note: r.cats.length > 1 ? `${r.cats.length} collections` : countOf(r.cats[0].slug), opts: optionsOf(r, HAVE) }));
+/* The 3D piece that turns in each range's tile. */
+const TILES: Record<string, string> = { lighting: 'softlantern', furniture: 'c-table', ceramic: 'teapot', 'home-decor': 'vase', 'furniture-decor': 'ceramicknob', garden: 'metalpot' };
 
-const LAMPS = ['alabaster-lamps', 'metal-lighting', 'wood-lighting', 'soft-lighting'].map(s => CATEGORIES.find(c => c.slug === s)!).map(c => ({ slug: c.slug, name: c.name.replace('Lighting in ', ''), img: `nav-${c.slug}`, note: countOf(c.slug) }));
+const chapter = (range: string, id: string, tint: string): Chapter => {
+  const r = RANGES.find(r => r.id === range)!, slug = r.cats[0].slug, shown = PIECES.find(p => p.id === id)!.p!;
+  const more = spread(productsIn(slug).filter(p => PHOTO_SLUGS.includes(p.slug) && p.type !== shown.type)).slice(0, 4);
+  return { id, label: r.short, note: countOf(slug), href: rangeHref(r), tint, more: more.map(p => ({ slug: p.slug, name: p.name })) };
+};
+const CHAPTERS = [chapter('furniture', 'traytable', 'var(--raised)'), chapter('ceramic', 'coffeemug', 'var(--paper)'), chapter('home-decor', 'plate', 'var(--raised)')];
 
-/* Photographed pieces, one of each type first; a colour keeps full rows of four. */
-const SHOWN = PRODUCTS.filter(p => PHOTO_SLUGS.includes(p.slug));
-const eight = (list: typeof SHOWN) => { const l = spread(list).slice(0, 8); return l.slice(0, l.length - l.length % 4).map(p => p.slug); };
-const HUES = COLOURS.map(c => ({ ...c, slugs: eight(SHOWN.filter(p => p.finishes.some(f => f.name === c.name))) })).filter(h => h.slugs.length);
+const CUTS = ['pouf', 'coffeemug', 'nesting', 'jar', 'stool', 'beermug', 'coffeetable', 'cakestand', 'traytable', 'plate', 'cupsaucer', 'teacup'].map(id => { const p = PIECES.find(x => x.id === id)!.p!; return { id, name: p.name, slug: p.slug }; });
 
 export default function Home() {
-  const reviews = REVIEWS.filter(r => !r.quote.startsWith('Add a real'));
   return (
-    <div className="home">
+    <Motion>
       <Hero />
 
-      <section className="section" aria-labelledby="ranges">
-        <Head id="ranges" title="Six ranges, one workshop" link={{ href: '/catalog/', label: `All ${PRODUCTS.length} pieces` }} />
-        <div className="wide"><RangeExplorer ranges={EXPLORE} /></div>
+      <section className="hm-ranges" aria-labelledby="ranges">
+        <div className="hm-head"><h2 className="d-lg" id="ranges" data-split>Six ranges from one workshop</h2><Link className="hd-link" href="/catalog/">All {PRODUCTS.length} pieces</Link></div>
+        <ul data-rise>
+          {RANGES.map(r => {
+            const id = TILES[r.id];
+            return (
+              <li key={r.id}>
+                <Link href={rangeHref(r)}>
+                  <span className="hm-turn" aria-hidden="true"><img src={`/showroom/home/${id}_turn.webp`} alt="" loading="lazy" data-turn /></span>
+                  <span className="hm-name"><b>{r.name}</b><small>{r.line}</small><i>{r.cats.length > 1 ? `${r.cats.length} collections` : countOf(r.cats[0].slug)}</i></span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
-      {/* Related: pieces from different collections that belong in one place */}
-      <section className="section" aria-labelledby="sets">
-        <Head id="sets" title="Made to sit together" text="Pieces from different ranges can go in one order." />
-        <Sets />
-      </section>
+      <PieceStage chapters={CHAPTERS} />
+      <ProductRanges />
 
-      <section className="section section-soft" aria-labelledby="colours">
-        <Head id="colours" title="Start from a colour" />
-        <div className="wide"><ColourShelf hues={HUES} mixed={eight(SHOWN)} /></div>
-      </section>
-
-      <ExportMap id="export" title="Made in India, ready for your market" text="Send your list and destination, and we reply with export pricing. You deal directly with the people who build your order.">
-        <Points className="pts-4" items={EXPORT_FACTS} />
-      </ExportMap>
-
-      <section className="section section-soft" id="bulk" aria-labelledby="bulk-t">
-        <div className="wide quote">
-          <div className="quote-copy">
-            <h2 className="d-lg" id="bulk-t" data-reveal>From your list to your door</h2>
-            <Journey />
-          </div>
-          <QuoteBuilder />
+      <section className="hm-why night" aria-labelledby="why">
+        <MovingBanner words={['Made in Noida', 'Sold direct', `${PRODUCTS.length} pieces online`, 'Shipped worldwide']} cuts={CUTS} />
+        <div className="hm-facts">
+          <h2 className="d-lg" id="why" data-split>Why buy from us</h2>
+          <Points className="pts-4" items={FACTS} />
         </div>
       </section>
 
-      <section className="section night" aria-labelledby="lighting">
-        <Head id="lighting" title="See them lit" text="Alabaster, metal, wood and soft shades. Ask for any of them switched on, live on WhatsApp." link={{ href: catalogHref(LIGHTING), label: 'All lighting' }} />
-        <div className="wide"><Lamps list={LAMPS} /></div>
-      </section>
+      <RequestRanges />
 
-      {/* Size guide: three chandeliers drawn to scale, pick one to read its room and ceiling */}
-      <section className="section" id="sizes" aria-labelledby="sizes-t">
-        <Head id="sizes-t" title="Which chandelier fits the room?" text="Pick a size to see the room and ceiling it suits. Send us your measurements for an exact suggestion." />
-        <div className="wide"><SizeGuide /></div>
-      </section>
-
-      {/* Stats: hidden until the figures are confirmed */}
-      {SHOW_STATS && (
-        <section className="section">
-          <div className="container stats">
-            {STATS.map(s => <div key={s.label} data-reveal><b>{s.value}</b><span className="t-body-sm muted">{s.label}</span></div>)}
-          </div>
-        </section>
-      )}
-
-      {/* Reviews wall: shows once real reviews are in lib/data.ts */}
-      {reviews.length > 0 && <section className="section">
-        <Head title="From our customers" />
-        <div className="wide reviews">
-          {reviews.map((r, i) => (
-            <figure className="review" key={i}>
-              <blockquote>“{r.quote}”</blockquote>
-              <figcaption><Slot name={r.image} alt="" art="lamp" label={false} /><span><b className="t-body-sm strong">{r.name}</b><br /><span className="t-caption muted">{r.place}</span></span></figcaption>
-            </figure>
-          ))}
+      <section className="hm-order" id="bulk" aria-labelledby="bulk-t">
+        <div>
+          <h2 className="d-lg" id="bulk-t" data-split>From your list to your door</h2>
+          <p>Send your list and destination. We reply with export pricing, and you deal directly with the people who build your order.</p>
+          <Journey />
         </div>
-      </section>}
-
-      <RecentlyViewed />
-
-      <section className="section section-soft" id="faq" aria-labelledby="faq-title">
-        <div className="wide hd">
-          <h2 className="d-lg" id="faq-title" data-reveal>Before you order</h2>
-          <Link className="hd-link" href="/faq/">All questions</Link>
-        </div>
-        <div className="wide qa">
-          {FAQ.map(f => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}
-        </div>
+        <QuoteBuilder />
       </section>
-    </div>
+    </Motion>
   );
 }

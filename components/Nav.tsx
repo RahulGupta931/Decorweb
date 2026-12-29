@@ -4,17 +4,37 @@ import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import Slot from './Slot';
 import Hairline from './Hairline';
+import Clocks from './Clocks';
 import { useBag } from './Bag';
-import { CATEGORIES, PRODUCTS, RANGES, SITE, wa, tel, artOf, categoryOf, countOf, optionsOf, productsIn, rangeHref, type Product, type Range } from '@/lib/data';
+import { CATEGORIES, HELP, MARKETS, PRODUCTS, RANGES, SITE, openNow, wa, tel, artOf, categoryOf, countOf, optionsOf, productsIn, rangeHref, type Art, type Product, type Range } from '@/lib/data';
 
-/* pages about the company, not the products: beside the products menu on desktop, at the end of the menu on phones and tablets */
-const PAGES = [{ href: '/showroom/', label: '3D showroom' }, { href: '/trade/', label: 'Bulk & export' }, { href: '/about/', label: 'About' }, { href: '/faq/', label: 'Help' }, { href: '/contact/', label: 'Contact' }];
+const PDF = '/arsha-export-catalogue.pdf';
+type Card = { href: string; title: string; text: string; art: Art; file?: boolean };
+/* the two smaller panels: six cards each, so three columns and two rows are always full */
+const TRADE: Card[] = [
+  { href: '/trade/', title: 'How export orders work', text: 'Who we supply and what you can order.', art: 'globe' },
+  { href: '/trade/#quote', title: 'Get a bulk quote', text: 'Send your list, quantities and country.', art: 'list' },
+  { href: '/trade/#markets', title: 'Our hours in your time', text: 'Pick your market and see when we answer.', art: 'clock' },
+  { href: '/catalog/', title: 'Full catalog online', text: `${PRODUCTS.length} pieces to search and filter.`, art: 'tag' },
+  { href: PDF, title: 'Catalogue as a PDF', text: 'Download it and share it with your team.', art: 'letter', file: true },
+  { href: '/trade/#tr-faq', title: 'Trade questions', text: 'What other trade buyers ask us.', art: 'parcel' },
+];
+const HELPS: Card[] = [
+  ...HELP.map(h => ({ href: `/faq/#${h.id}`, title: h.title, text: h.text, art: h.art })),
+  { href: '/saved/', title: 'Saved pieces', text: 'The list you keep in this browser.', art: 'tag' },
+  { href: '/contact/', title: 'Contact us', text: 'WhatsApp, phone, email or a message.', art: 'letter' },
+  { href: '/about/#visit', title: 'Visit the workshop', text: 'Walk in, or ask for a live video call.', art: 'pin' },
+];
+/* phone and tablet menu: eight tiles, full rows in two and in four columns */
+const LINKS = [{ href: '/catalog/', label: 'Full catalog' }, { href: '/showroom/', label: '3D showroom' }, { href: '/trade/', label: 'Bulk & export' }, { href: '/trade/#quote', label: 'Get a quote' }, { href: '/saved/', label: 'Saved pieces' }, { href: '/about/', label: 'About' }, { href: '/faq/', label: 'Help' }, { href: '/contact/', label: 'Contact' }];
+type Menu = 'products' | 'trade' | 'help';
 /* one-tap searches shown before typing; each finds several pieces in the catalogue */
-const POPULAR = ['Brass', 'Ceramic', 'Terracotta', 'Shade', 'Planter', 'Marble'];
+const POPULAR = ['Brass', 'Ceramic', 'Terracotta', 'Mirror', 'Teapot', 'Marble'];
 
 /* photos: product slugs and nav-<collection> pictures with a real photo (worked out at build time), so the menus show photographed pieces first */
 export default function Nav({ photos = [] }: { photos?: string[] }) {
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState<Menu | null>(null);
+  const wait = useRef(0);
   const [last, setLast] = useState<Range>(RANGES[0]); // the range the panel shows
   const [mobile, setMobile] = useState(false);
   const [search, setSearch] = useState(false);
@@ -37,16 +57,23 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
   useEffect(() => { const at = () => setAway(scrollY > 8); at(); addEventListener('scroll', at, { passive: true }); return () => removeEventListener('scroll', at); }, []);
   const clear = path === '/' && !away && !menu && !search && !mobile;
 
-  useEffect(() => { setMenu(false); setMobile(false); setSearch(false); }, [path]);
+  useEffect(() => { setMenu(null); setMobile(false); setSearch(false); }, [path]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(false); setMobile(false); setSearch(false); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(null); setMobile(false); setSearch(false); } };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, []);
 
   const photosFirst = (list: Product[]) => [...list.filter(p => photos.includes(p.slug)), ...list.filter(p => !photos.includes(p.slug))];
   // opens on the range of the page you are on
-  const show = () => { if (!menu) setLast(RANGES.find(r => r.id === inRange) ?? last); setMenu(true); setSearch(false); };
+  const show = (m: Menu) => { clearTimeout(wait.current); if (m === 'products' && menu !== m) setLast(RANGES.find(r => r.id === inRange) ?? last); setMenu(m); setSearch(false); };
+  // with a panel open, brushing past another item on the way down must not swap or close it
+  const point = (m: Menu | null) => { clearTimeout(wait.current); wait.current = window.setTimeout(() => (m ? show(m) : setMenu(null)), menu ? 160 : 60); };
+  /* the mouse opens a panel by pointing, so a click must not close it again; the keyboard (detail 0) toggles */
+  const opener = (m: Menu, label: string, roots: string[]) => (
+    <button data-current={roots.includes(root) || undefined} aria-expanded={menu === m} aria-controls={`menu-${m}`} onMouseEnter={() => point(m)} onClick={e => (e.detail === 0 && menu === m ? setMenu(null) : show(m))}>{label}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+  );
+  const plain = (href: string, label: string) => <Link href={href} aria-current={path === href ? 'page' : undefined} onMouseEnter={() => point(null)}>{label}</Link>;
 
   // search as you type: every word must appear in the piece's name, tagline, material, collection or description
   const words = term.toLowerCase().split(/\s+/).filter(Boolean);
@@ -61,7 +88,7 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
   /* Type links are plain links: the catalog reads its filters from the URL only when it loads. */
   const options = (r: Range) => optionsOf(r, photos);
   const opts = options(last);
-  const openSearch = () => { setSearch(!search); setMenu(false); setMobile(false); setTerm(''); };
+  const openSearch = () => { setSearch(!search); setMenu(null); setMobile(false); setTerm(''); };
   const piece = root === 'product' ? PRODUCTS.find(p => p.slug === leaf) : undefined;
   const tools = (<>
     <button className="icon-btn" aria-label={`Search ${PRODUCTS.length} pieces`} aria-expanded={search} onClick={openSearch}><SearchIcon /></button>
@@ -73,22 +100,25 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
   return (
     <>
       <Announce />
-      <header ref={header} className={`nav ${menu || search ? 'nav-open' : ''} ${clear ? 'nav-clear' : ''}`} onMouseLeave={() => setMenu(false)}>
+      <header ref={header} className={`nav ${menu || search ? 'nav-open' : ''} ${clear ? 'nav-clear' : ''}`} onMouseLeave={() => point(null)}>
         <div className="nav-row">
           <Link href="/" className="nav-logo" aria-label={`${SITE.name} home`}>
             <img src="/brand/arsha-export-llp-logo.png" alt={SITE.name} />
           </Link>
           <nav className="nav-pages" aria-label="Main">
-            {/* the mouse opens it by pointing, so a click must not close it again; the keyboard (detail 0) toggles */}
-            <button data-current={['catalog', 'shop', 'product'].includes(root) || undefined} aria-expanded={menu} aria-controls="mega" onMouseEnter={show} onClick={e => (e.detail === 0 && menu ? setMenu(false) : show())}>Products<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
-            {PAGES.map(l => <Link key={l.href} href={l.href} aria-current={path === l.href ? 'page' : undefined} onMouseEnter={() => setMenu(false)}>{l.label}</Link>)}
+            {opener('products', 'Products', ['catalog', 'shop', 'product'])}
+            {plain('/showroom/', '3D showroom')}
+            {opener('trade', 'Bulk & export', ['trade'])}
+            {plain('/about/', 'About')}
+            {opener('help', 'Help & contact', ['faq', 'contact', 'saved'])}
           </nav>
+          <a className="nav-tel" href={tel(SITE.phone)}><small>Call the workshop</small><b>{SITE.phone}</b></a>
           <div className="nav-icons">
             <a className="icon-btn nav-call" href={tel(SITE.phone)} aria-label={`Call ${SITE.phone}`}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></svg>
             </a>
             {tools}
-            <a className="btn btn-dark nav-cta" href={wa()} target="_blank" rel="noopener">Enquire</a>
+            <Link className="btn btn-dark nav-cta" href="/trade/#quote" onClick={() => { setMenu(null); setMobile(false); setSearch(false); }}>Get a quote</Link>
             <button className="icon-btn nav-burger" aria-label="Menu" aria-expanded={mobile} onClick={() => { setMobile(!mobile); setSearch(false); }}>
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{mobile ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
             </button>
@@ -96,20 +126,13 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
         </div>
 
         {/* desktop: one panel for all products. The six ranges on the left, what the chosen one holds on the right */}
-        <div id="mega" className={`mega ${menu ? 'open' : ''}`} inert={!menu}>
+        <div id="menu-products" className={`mega ${menu === 'products' ? 'open' : ''}`} inert={menu !== 'products'} onMouseEnter={() => clearTimeout(wait.current)}>
           <div className="mega-inner">
-            <div className="mega-side">
               <ul className="mega-ranges">
                 {RANGES.map(r => (
-                  <li key={r.id}><a href={rangeHref(r)} data-on={r === last || undefined} onMouseEnter={() => setLast(r)} onFocus={() => setLast(r)}><b>{r.name}</b><small>{r.cats.length > 1 ? `${r.cats.length} collections` : countOf(r.cats[0].slug)}</small></a></li>
+                  <li key={r.id}><a href={rangeHref(r)} data-on={r === last || undefined} onMouseEnter={() => setLast(r)} onFocus={() => setLast(r)}><span className="mega-ico" aria-hidden="true">{menu === 'products' && <Hairline name={r.art} icon />}</span><span><b>{r.name}</b><small>{r.cats.length > 1 ? `${r.cats.length} collections` : r.line}</small></span></a></li>
                 ))}
               </ul>
-              <div className="mega-foot">
-                <Link className="btn btn-dark" href="/catalog/">Full catalog, {PRODUCTS.length} pieces</Link>
-                <p><a href="/arsha-export-catalogue.pdf" download>Download PDF</a>
-                <a href={wa(`Hi, I'd like dealer / export prices for your ${last.name.toLowerCase()} range.`)} target="_blank" rel="noopener">Get trade prices</a></p>
-              </div>
-            </div>
             {/* up to four pictures stand in one row; more make two rows, and an odd first one takes both */}
             <ul key={last.id} className="mega-grid" data-rows={opts.length > 4 ? 2 : 1} data-lead={(opts.length > 4 && opts.length % 2 === 1) || undefined} style={{ '--n': opts.length > 4 ? Math.ceil(opts.length / 2) : opts.length } as React.CSSProperties}>
               {opts.map(o => (
@@ -119,8 +142,25 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
                 </li>
               ))}
             </ul>
+            <div className="mega-foot">
+              <Link className="btn btn-dark" href="/catalog/">Full catalog, {PRODUCTS.length} pieces</Link>
+              <p className="mega-find"><span>Popular</span>{POPULAR.map(t => <a key={t} href={`/catalog/?q=${t}`}>{t}</a>)}</p>
+              <p><a href={PDF} download>Download PDF</a><a href={wa(`Hi, I'd like dealer / export prices for your ${last.name.toLowerCase()} range.`)} target="_blank" rel="noopener">Get trade prices</a></p>
+            </div>
           </div>
         </div>
+        <Panel id="trade" cards={TRADE} open={menu === 'trade'} onHold={() => clearTimeout(wait.current)} onClose={() => setMenu(null)}>
+          <h2>Buying for export?</h2>
+          <p>We make every piece in our own Noida workshop. Send your list and destination, and we reply with export pricing.</p>
+          <p className="pn-list">{MARKETS.map(m => <span key={m.code}>{m.name}</span>)}</p>
+          <div><a className="btn btn-gold" href={wa('Hi, I am an importer. Please send your export price list.')} target="_blank" rel="noopener">Request export price list</a><p><a className="pn-tel" href={`mailto:${SITE.email}`}>{SITE.email}</a><a className="pn-tel" href={tel(SITE.phone)}>{SITE.phone}</a></p></div>
+        </Panel>
+        <Panel id="help" cards={HELPS} open={menu === 'help'} onHold={() => clearTimeout(wait.current)} onClose={() => setMenu(null)}>
+          <h2>Talk to the workshop</h2>
+          <Clocks />
+          <address>{SITE.address}</address>
+          <div><a className="btn btn-gold" href={wa()} target="_blank" rel="noopener">Chat on WhatsApp</a><p><a className="pn-tel" href={`mailto:${SITE.email}`}>{SITE.email}</a><a className="pn-tel" href={tel(SITE.phone)}>{SITE.phone}</a></p></div>
+        </Panel>
         <div className={`mega ${search ? 'open' : ''}`} inert={!search}>
           <form className="mega-inner search-form" role="search" onSubmit={e => { e.preventDefault(); goSearch(term.trim()); }}>
             <div className="search-field">
@@ -180,7 +220,7 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
           </form>
         </div>
       </header>
-      <div className={`scrim ${menu || search || mobile ? 'on' : ''}`} onClick={() => { setMenu(false); setSearch(false); setMobile(false); }} />
+      <div className={`scrim ${menu || search || mobile ? 'on' : ''}`} onClick={() => { setMenu(null); setSearch(false); setMobile(false); }} />
 
       {/* phones and tablets: a row per range that opens to its options */}
       <div className={`mobile-menu ${mobile ? 'open' : ''}`} inert={!mobile} style={top ? { top } : undefined}>
@@ -206,9 +246,9 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
           ))}
         </ul>
         <ul className="mm-links">
-          <li><Link href="/catalog/">Full catalog</Link></li>
-          {[{ href: '/saved/', label: 'Saved pieces' }, ...PAGES].map(l => <li key={l.href}><Link href={l.href} onClick={() => setMobile(false)}>{l.label}</Link></li>)}
+          {LINKS.map(l => <li key={l.href}><Link href={l.href} onClick={() => setMobile(false)}>{l.label}</Link></li>)}
         </ul>
+        <p className="mm-open"><Status /></p>
         <div className="mobile-contact">
           <a className="btn btn-primary" href={wa()} target="_blank" rel="noopener">Chat on WhatsApp</a>
           <a className="btn btn-secondary" href={tel(SITE.phone)}>Call {SITE.phone}</a>
@@ -225,6 +265,30 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
       </nav>
     </>
   );
+}
+
+/** A smaller panel: six cards, and one dark block to act on. */
+function Panel({ id, cards, open, onHold, onClose, children }: { id: Menu; cards: Card[]; open: boolean; onHold: () => void; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div id={`menu-${id}`} className={`mega ${open ? 'open' : ''}`} inert={!open} onMouseEnter={onHold}>
+      <div className="mega-inner pn">
+        <ul className="pn-cards">
+          {cards.map(c => {
+            const inner = <><span className="mega-ico" aria-hidden="true">{open && <Hairline name={c.art} icon />}</span><span><b>{c.title}</b><small>{c.text}</small></span></>;
+            return <li key={c.href}>{c.file ? <a href={c.href} download>{inner}</a> : <Link href={c.href} onClick={onClose}>{inner}</Link>}</li>;
+          })}
+        </ul>
+        <div className="pn-side">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Whether someone is at the workshop now. The browser knows the time, so the plain hours show until it has loaded. */
+function Status() {
+  const [on, setOn] = useState(false);
+  useEffect(() => { const at = () => setOn(openNow()); at(); const t = setInterval(at, 60_000); return () => clearInterval(t); }, []);
+  return <>{on && <b>Open now </b>}{SITE.hours} India time</>;
 }
 
 const SearchIcon = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>;
@@ -253,6 +317,7 @@ function Announce() {
         ))}
       </div>
       <div className="announce-dots" aria-hidden="true">{list.map((a, n) => <span key={a.text} className={n === i ? 'on' : ''} />)}</div>
+      <p className="announce-side"><span><Status /></span><a href={`mailto:${SITE.email}`}>{SITE.email}</a><a href={PDF} download>Catalogue PDF</a></p>
       <button className="announce-close" aria-label="Close announcements" onClick={() => { sessionStorage.setItem('announce-closed', '1'); setClosed(true); }}>
         <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
       </button>
