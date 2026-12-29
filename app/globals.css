@@ -2,7 +2,7 @@
 :root {
   --ink: #1f1b16; --body: #5e554a; --mute: #7b7266; --hairline: #e4ddd1; --raised: #efe9df;
   --canvas: #ffffff; --canvas-soft: #f7f4ee; --canvas-nav: rgba(255, 255, 255, .92);
-  --link: #03710e; --link-hover: #025a0b; --link-soft: #e9f3ea; --gold: #fcaf01; --gold-soft: #fff6dc; --gold-ink: #8f5f00; --error: #ff3b30;
+  --link: #03710e; --link-hover: #025a0b; --link-soft: #e9f3ea; --gold: #fcaf01; --gold-soft: #fff6dc; --gold-ink: #8f5f00; --error: #ff3b30; --error-ink: #b3261e;
   --frost-bg: rgba(31, 27, 22, .08); --frost-fg: rgba(0, 0, 0, .48); --overlay: rgba(0, 0, 0, .48);
   --font: "SF Pro Text", -apple-system, BlinkMacSystemFont, var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -58,7 +58,7 @@ ul { list-style: none; }
 /* ---------- image slots ---------- */
 .slot { position: relative; overflow: hidden; }
 .slot > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s; }
-.slot.is-loaded > img { opacity: 1; }
+.slot.is-loaded > img, .slot > img[loading="eager"] { opacity: 1; } /* first-screen photos show without waiting for scripts */
 .slot-art { --hairline-hi: var(--link); position: absolute; inset: 0; margin: auto; width: 78%; height: 78%; }
 .slot-label { display: none; position: absolute; left: 10px; bottom: 10px; padding: 3px 8px; border-radius: var(--r-full); background: rgba(255, 255, 255, .8); color: var(--mute); font: 500 11px/14px var(--font); white-space: nowrap; pointer-events: none; backdrop-filter: blur(8px); }
 .contain > img { object-fit: contain; }
@@ -297,14 +297,37 @@ ul { list-style: none; }
 /* bulk quote (Wise calculator split) */
 .quote { display: grid; grid-template-columns: 1fr 440px; gap: 64px; align-items: center; }
 .quote-copy { display: grid; gap: 16px; }
-.quote-card { background: var(--canvas); border-radius: var(--r-xl); padding: var(--s-3xl) var(--s-xl); display: grid; gap: 14px; box-shadow: 0 0 0 1px var(--hairline); }
+.quote-card { background: var(--canvas); border-radius: var(--r-xl); padding: 24px var(--s-xl); display: grid; gap: 14px; box-shadow: 0 0 0 1px var(--hairline); }
 .field { display: grid; gap: 6px; font: 600 12px/16px var(--font); color: var(--body); }
 .field input, .field select, .field textarea { width: 100%; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--hairline); background: var(--canvas); font: 400 17px/22px var(--font); color: var(--ink); }
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--link); box-shadow: 0 0 0 3px rgba(3, 113, 14, .2); }
-.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 12px; }
+.field > * { min-width: 0; }
+.field [aria-invalid="true"] { border-color: var(--error-ink); }
+.quote-more summary { display: flex; justify-content: space-between; align-items: center; min-height: 44px; cursor: pointer; list-style: none; font: 500 15px/20px var(--font); color: var(--link); }
+.quote-more summary::-webkit-details-marker { display: none; }
+.quote-more summary::after { content: "+"; font: 400 24px/24px var(--font); transition: transform .2s; }
+.quote-more[open] summary::after { transform: rotate(45deg); }
+.quote-more > .field, .quote-more > .field-row { margin: 6px 0 14px; }
+.quote-more > .field:last-child { margin-bottom: 0; }
+.quote-summary b { font: 500 14px/20px var(--font); color: var(--body); }
+.quote-hint { font: 400 14px/20px var(--font); color: var(--body); text-align: center; }
+.field select { appearance: none; padding-right: 44px; text-overflow: ellipsis; background: var(--canvas) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f1b16' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 18px; }
+/* The open list in our own style where the browser allows it; elsewhere the phone's or computer's own list opens. */
+@supports (appearance: base-select) {
+  .field select, .field select::picker(select) { appearance: base-select; }
+  .field select::picker-icon { display: none; }
+  .field select::picker(select) { inset: auto; top: calc(anchor(bottom) + 6px); left: anchor(left); position-try-fallbacks: flip-block; width: anchor-size(width); max-height: min(360px, 50vh); padding: 6px; overflow-y: auto; border: 1px solid var(--hairline); border-radius: var(--rc); background: var(--canvas); box-shadow: 0 12px 32px rgba(31, 27, 22, .16); }
+  .field optgroup { padding: 10px 0 0; font: 500 14px/20px var(--font); color: var(--body); }
+  .field option { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; border-radius: 8px; font: 400 16px/22px var(--font); color: var(--ink); }
+  .field option:is(:hover, :focus-visible) { background: var(--canvas-soft); outline: 0; }
+  .field option:checked { background: var(--link-soft); font-weight: 500; }
+  .field option::checkmark { order: 1; margin-left: auto; color: var(--link); }
+}
+@media (max-width: 734px) { .field-row:has([type="date"]) { grid-template-columns: minmax(0, 1fr); } }
 .quote-summary { background: var(--canvas-soft); border-radius: var(--r-md); padding: 14px 16px; font: 400 15px/22px var(--font); }
-.form-error { color: var(--error); font: 400 13px/18px var(--font); }
-@media (max-width: 900px) { .quote { grid-template-columns: 1fr; gap: 32px; } }
+.form-error { color: var(--error-ink); font: 400 13px/18px var(--font); }
+@media (max-width: 900px) { .quote { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
 
 /* stats (Webflow) */
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; text-align: center; }
@@ -1954,6 +1977,30 @@ html:has(.zoom[open]) { overflow: hidden; }
   .sets { display: flex; width: auto; margin: 0; padding: 0 22px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 22px; scrollbar-width: none; }
   .sets > li { flex: 0 0 84%; scroll-snap-align: start; }
   .cs-item:nth-child(n + 5) { display: none; }
+  /* colours, ranges and markets: one row each, swiped sideways to the screen's edges */
+  .hues, .rx-tabs, .rt-pick { display: flex; gap: 8px; margin-inline: -22px; padding: 4px 22px; overflow-x: auto; scrollbar-width: none; }
+  .hues { gap: 6px; }
+  .hues button { flex: 0 0 80px; padding-inline: 1px; }
+  .hues b { white-space: nowrap; } /* part of the next one shows, so it reads as a row to swipe */
+  .rx-lead .slot::after { inset: 0; }
+  .rx-tabs button { flex: 0 0 104px; }
+  .rt-pick button { flex: none; padding-inline: 18px; white-space: nowrap; }
+  /* range tiles: the picture and the name; the kinds are on the collection's page and in the menu */
+  .rx-tiles li > p:has(a) { display: none; }
+  .rx-tiles li:has(> p a) .rx-pic { padding-bottom: 12px; }
+  /* order steps: numbered cards, two by two, in place of the line */
+  .jr, .jr-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; counter-reset: step; }
+  .jr li, .jr li:last-child { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; padding: 8px 12px 14px; border: 1px solid var(--hairline); border-radius: var(--rc); background: var(--canvas); counter-increment: step; }
+  .jr li::before { content: counter(step); position: absolute; right: 14px; top: 12px; font: 600 28px/1 var(--cond); color: var(--gold-ink); }
+  .jr li:not(:last-child)::after { display: none; }
+  .jr .hl-ico { width: 64px; height: 64px; margin-left: -8px; }
+  .jr li > div { align-self: start; }
+  .jr b { font-size: 20px; line-height: 22px; }
+  .jr p { margin-top: 4px; font-size: 14px; line-height: 20px; }
+  /* four facts: two by two */
+  .pts-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pts-4 li { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 8px 12px 14px; }
+  .pts-4 .hl-ico { grid-row: auto; width: 64px; height: 64px; }
 }
 .night .hd-text { color: #d3cabd; }
 .mega-fig { display: block; width: 100%; }

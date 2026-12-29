@@ -23,9 +23,9 @@ export default function Footer() {
   return (
     <footer className="footer">
       <div className="wide footer-cta">
-        <h2 className="d-lg">Let's light up your space</h2>
+        <h2 className="d-lg">Tell us what you need</h2>
         <div className="footer-cta-side">
-          <p>Visit us in Noida or send us a message. We reply fast.</p>
+          <p>Send a message, or visit the workshop in Noida.</p>
           <div className="ctas">
             <a className="btn btn-gold" href={wa()} target="_blank" rel="noopener">Chat on WhatsApp</a>
             <a className="btn btn-outline-light" href={wa('Hi, please send me your latest catalogue.')} target="_blank" rel="noopener">Get the catalogue</a>

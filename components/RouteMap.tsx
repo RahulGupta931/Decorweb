@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { centre } from '@/lib/morph';
 import { MARKETS, SITE, hoursIn, openNow, wa } from '@/lib/data';
 
 /* Position on public/world.svg: longitude -135…160, latitude 74…-48, 4 units a degree. */
@@ -21,6 +22,8 @@ export default function RouteMap() {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     setPick(MARKETS.find(m => m.tz === tz)?.code ?? 'US');
   }, []);
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => centre(row.current, '[aria-pressed="true"]'), [pick]);
   const m = MARKETS.find(x => x.code === pick);
   const ask = `Hi, I am an importer${m ? ` in ${m.name}` : ''}. Please send your export price list and catalogue.`;
   return (
@@ -35,7 +38,7 @@ export default function RouteMap() {
           <text x={HOME[0] + 16} y={HOME[1] + 20}>Noida</text>
         </svg>
       </div>
-      <div className="rt-pick" role="group" aria-label="Your market">
+      <div className="rt-pick" ref={row} role="group" aria-label="Your market">
         {[...MARKETS, ELSE].map(x => <button key={x.code} aria-pressed={x.code === pick} onClick={() => setPick(x.code)}>{x.name}</button>)}
       </div>
       <div className="rt-info" aria-live="polite">

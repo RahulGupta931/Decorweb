@@ -53,17 +53,6 @@ export default function Home() {
         <div className="wide"><ColourShelf hues={HUES} mixed={eight(SHOWN)} /></div>
       </section>
 
-      <section className="section night" aria-labelledby="lighting">
-        <Head id="lighting" title="See them lit" text="Alabaster, metal, wood and soft shades. Ask for any of them switched on, live on WhatsApp." link={{ href: catalogHref(LIGHTING), label: 'All lighting' }} />
-        <div className="wide"><Lamps list={LAMPS} /></div>
-      </section>
-
-      {/* Size guide: three chandeliers drawn to scale, pick one to read its room and ceiling */}
-      <section className="section" id="sizes" aria-labelledby="sizes-t">
-        <Head id="sizes-t" title="Which chandelier fits the room?" text="Pick a size to see the room and ceiling it suits. Send us your measurements for an exact suggestion." />
-        <div className="wide"><SizeGuide /></div>
-      </section>
-
       <ExportMap id="export" title="Made in India, ready for your market" text="Send your list and destination, and we reply with export pricing. You deal directly with the people who build your order.">
         <Points className="pts-4" items={EXPORT_FACTS} />
       </ExportMap>
@@ -76,6 +65,17 @@ export default function Home() {
           </div>
           <QuoteBuilder />
         </div>
+      </section>
+
+      <section className="section night" aria-labelledby="lighting">
+        <Head id="lighting" title="See them lit" text="Alabaster, metal, wood and soft shades. Ask for any of them switched on, live on WhatsApp." link={{ href: catalogHref(LIGHTING), label: 'All lighting' }} />
+        <div className="wide"><Lamps list={LAMPS} /></div>
+      </section>
+
+      {/* Size guide: three chandeliers drawn to scale, pick one to read its room and ceiling */}
+      <section className="section" id="sizes" aria-labelledby="sizes-t">
+        <Head id="sizes-t" title="Which chandelier fits the room?" text="Pick a size to see the room and ceiling it suits. Send us your measurements for an exact suggestion." />
+        <div className="wide"><SizeGuide /></div>
       </section>
 
       {/* Stats: hidden until the figures are confirmed */}

@@ -1,16 +1,24 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Hairline from './Hairline';
-import { CATEGORIES, PRODUCTS, SITE, refOf, wa } from '@/lib/data';
+import { CATEGORIES, GARDEN, LIGHTING, PRODUCTS, SITE, refOf, wa } from '@/lib/data';
 
 /* What the buyer wants the price to cover. We confirm which of them applies in the quote. */
 const BASES = ['Ex works, Noida (EXW)', 'On board, Indian port (FOB)', 'To my port, insured (CIF)', 'To my door'];
 
+const GROUPS = [
+  { label: 'Lighting', list: LIGHTING },
+  { label: 'For the home', list: CATEGORIES.filter(c => !LIGHTING.includes(c) && !GARDEN.includes(c)) },
+  { label: 'Garden', list: GARDEN },
+];
+
 /* Bulk quote form: live summary, sends on WhatsApp or by email. */
 export function QuoteBuilder() {
-  const [f, setF] = useState({ what: CATEGORIES[0].name, qty: '25', city: '', date: '', basis: '', note: '' });
-  const [error, setError] = useState('');
+  const [f, setF] = useState({ what: 'Mixed order', qty: '', city: '', date: '', basis: '', note: '' });
+  const [error, setError] = useState<{ on: 'qty' | 'city'; text: string } | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const fail = (on: 'qty' | 'city', text: string) => { setError({ on, text }); (form.current!.elements.namedItem(on) as HTMLElement).focus(); };
   const [piece, setPiece] = useState(''); // one product, when the form was opened from its page
   // ?for=<collection or product address> picks what the quote is for
   useEffect(() => {
@@ -19,43 +27,47 @@ export function QuoteBuilder() {
     if (p) setPiece(what!);
     if (what) setF(x => ({ ...x, what }));
   }, []);
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => { setF({ ...f, [k]: e.target.value }); if (error?.on === k) setError(null); };
   const qty = Math.floor(Number(f.qty));
-  const summary = `${qty > 0 ? qty : '—'} × ${f.what}${f.city ? ` delivered to ${f.city}` : ''}${f.date ? ` by ${new Date(f.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}`;
+  const summary = `${qty > 0 ? `${qty} × ` : ''}${f.what}${f.city ? ` delivered to ${f.city}` : ''}${f.date ? ` by ${new Date(f.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}`;
   const send = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const mail = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'email';
-    if (!(qty > 0 && qty <= 100000)) return setError('Enter a quantity between 1 and 100,000.');
-    if (!f.city.trim()) return setError('Enter your city and country so we can include delivery.');
-    setError('');
+    if (!(qty > 0 && qty <= 100000)) return fail('qty', 'Enter a quantity from 1 to 100,000.');
+    if (!f.city.trim()) return fail('city', 'Enter your city and country so we can include delivery.');
+    setError(null);
     const text = `Hi, I'd like a bulk quote:\n${summary}.${f.basis ? `\nPrice basis: ${f.basis}` : ''}${f.note ? `\nNotes: ${f.note}` : ''}`;
     if (mail) location.href = `mailto:${SITE.email}?subject=${encodeURIComponent('Bulk quote')}&body=${encodeURIComponent(text)}`;
     else open(wa(text), '_blank', 'noopener');
   };
   return (
-    <form className="quote-card" onSubmit={send} noValidate>
+    <form className="quote-card" ref={form} onSubmit={send} noValidate>
       <label className="field">What do you need?
         <select value={f.what} onChange={set('what')}>
           {piece && <option>{piece}</option>}
-          {CATEGORIES.map(c => <option key={c.slug}>{c.name}</option>)}
           <option>Mixed order</option>
+          {GROUPS.map(g => <optgroup key={g.label} label={g.label}>{g.list.map(c => <option key={c.slug}>{c.name}</option>)}</optgroup>)}
         </select>
       </label>
       <div className="field-row">
-        <label className="field">Quantity<input type="number" inputMode="numeric" min={1} value={f.qty} onChange={set('qty')} /></label>
-        <label className="field">City and country<input value={f.city} onChange={set('city')} placeholder="e.g. Dubai" /></label>
+        <label className="field">Quantity<input type="number" inputMode="numeric" min={1} name="qty" placeholder="e.g. 25" aria-invalid={error?.on === 'qty'} aria-describedby={error ? 'quote-error' : undefined} value={f.qty} onChange={set('qty')} /></label>
+        <label className="field">City and country<input name="city" autoComplete="off" aria-invalid={error?.on === 'city'} aria-describedby={error ? 'quote-error' : undefined} value={f.city} onChange={set('city')} placeholder="Dubai, UAE" /></label>
       </div>
-      <div className="field-row">
-        <label className="field">Needed by (optional)<input type="date" value={f.date} onChange={set('date')} /></label>
-        <label className="field">Price basis (optional)
-          <select value={f.basis} onChange={set('basis')}><option value="">Not sure yet</option>{BASES.map(b => <option key={b}>{b}</option>)}</select>
-        </label>
-      </div>
-      <label className="field">Notes (optional)<textarea rows={2} value={f.note} onChange={set('note')} placeholder="Finish, sizes, venue…" /></label>
-      <div className="quote-summary" aria-live="polite"><span className="eyebrow">Your request</span><br />{summary}</div>
-      {error && <p className="form-error" role="alert">{error}</p>}
-      <button className="btn btn-primary btn-block" type="submit">Get quote on WhatsApp</button>
-      <button className="btn btn-secondary btn-block" type="submit" value="email">Send by email instead</button>
+      {error && <p className="form-error" id="quote-error" role="alert">{error.text}</p>}
+      <details className="quote-more">
+        <summary>Add a date, price terms or notes</summary>
+        <div className="field-row">
+          <label className="field">Needed by<input type="date" value={f.date} onChange={set('date')} /></label>
+          <label className="field">What the price should cover
+            <select value={f.basis} onChange={set('basis')}><option value="">Not sure yet</option>{BASES.map(b => <option key={b}>{b}</option>)}</select>
+          </label>
+        </div>
+        <label className="field">Notes<textarea rows={2} value={f.note} onChange={set('note')} placeholder="Finish, sizes, venue…" /></label>
+      </details>
+      <div className="quote-summary" aria-live="polite"><b>Your request</b><br />{summary}</div>
+      <button className="btn btn-primary btn-block" type="submit">Continue on WhatsApp</button>
+      <button className="btn btn-secondary btn-block" type="submit" value="email">Continue by email</button>
+      <p className="quote-hint">This opens a message with your request filled in. Check it, then send it.</p>
     </form>
   );
 }

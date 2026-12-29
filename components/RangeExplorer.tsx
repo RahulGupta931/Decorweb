@@ -1,9 +1,9 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Slot from './Slot';
 import Hairline from './Hairline';
-import { morph } from '@/lib/morph';
+import { centre, morph } from '@/lib/morph';
 import type { Art, Option } from '@/lib/data';
 
 export type ExplorerRange = { id: string; name: string; short: string; line: string; art: Art; img: string; href: string; note: string; opts: Option[] };
@@ -13,6 +13,7 @@ export type ExplorerRange = { id: string; name: string; short: string; line: str
 export default function RangeExplorer({ ranges }: { ranges: ExplorerRange[] }) {
   const [on, setOn] = useState(ranges[0].id);
   const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => centre(tabs.current, '[aria-selected="true"]'), [on]);
   const pick = (id: string) => id !== on && morph(() => setOn(id));
   const onKey = (e: React.KeyboardEvent) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];

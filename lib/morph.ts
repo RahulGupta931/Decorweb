@@ -7,3 +7,9 @@ export const morph = (change: () => void) => {
   const t = document.startViewTransition(() => flushSync(change));
   t.ready.catch(() => { /* skipped by a newer one */ });
 };
+
+/** Centre the pressed button in its sideways-scrolling row. The page itself never moves; a row that fits stays put. */
+export const centre = (row: HTMLElement | null, pressed: string) => {
+  const b = row?.querySelector(pressed)?.getBoundingClientRect(), r = row?.getBoundingClientRect();
+  if (b && r) row!.scrollBy({ left: b.left + b.width / 2 - r.left - r.width / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+};
