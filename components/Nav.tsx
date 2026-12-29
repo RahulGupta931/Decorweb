@@ -5,11 +5,10 @@ import { useRouter, usePathname } from 'next/navigation';
 import Slot from './Slot';
 import Hairline from './Hairline';
 import { useBag } from './Bag';
-import { HeartIcon } from './Saved';
 import { CATEGORIES, PRODUCTS, RANGES, SITE, wa, tel, artOf, categoryOf, countOf, optionsOf, productsIn, rangeHref, type Product, type Range } from '@/lib/data';
 
-/* pages about the company, not the products: beside the search on desktop, at the end of the menu on phones and tablets */
-const PAGES = [{ href: '/trade/', label: 'Bulk & export' }, { href: '/about/', label: 'About' }, { href: '/faq/', label: 'Help' }, { href: '/contact/', label: 'Contact' }];
+/* pages about the company, not the products: beside the products menu on desktop, at the end of the menu on phones and tablets */
+const PAGES = [{ href: '/showroom/', label: '3D showroom' }, { href: '/trade/', label: 'Bulk & export' }, { href: '/about/', label: 'About' }, { href: '/faq/', label: 'Help' }, { href: '/contact/', label: 'Contact' }];
 /* one-tap searches shown before typing; each finds several pieces in the catalogue */
 const POPULAR = ['Brass', 'Ceramic', 'Terracotta', 'Shade', 'Planter', 'Marble'];
 
@@ -20,7 +19,7 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
   const [mobile, setMobile] = useState(false);
   const [search, setSearch] = useState(false);
   const [term, setTerm] = useState('');
-  const { items, setOpen, saved } = useBag();
+  const { items, setOpen } = useBag();
   const router = useRouter();
   const path = usePathname();
   const count = items.reduce((n, i) => n + i.qty, 0);
@@ -32,6 +31,11 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
   const [top, setTop] = useState(0);
   // the drawer starts under the header, wherever the announcement bar has scrolled it
   useEffect(() => { if (mobile && header.current) setTop(header.current.getBoundingClientRect().bottom); }, [mobile]);
+
+  // on the home page the bar is clear and lies on the banner, until the page is scrolled or a panel opens
+  const [away, setAway] = useState(false);
+  useEffect(() => { const at = () => setAway(scrollY > 8); at(); addEventListener('scroll', at, { passive: true }); return () => removeEventListener('scroll', at); }, []);
+  const clear = path === '/' && !away && !menu && !search && !mobile;
 
   useEffect(() => { setMenu(false); setMobile(false); setSearch(false); }, [path]);
   useEffect(() => {
@@ -60,9 +64,7 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
   const openSearch = () => { setSearch(!search); setMenu(false); setMobile(false); setTerm(''); };
   const piece = root === 'product' ? PRODUCTS.find(p => p.slug === leaf) : undefined;
   const tools = (<>
-    <Link className="icon-btn bag-btn save-nav" href="/saved/" aria-label={`Saved pieces, ${saved.length}`} aria-current={root === 'saved' ? 'page' : undefined}>
-      <HeartIcon on={saved.length > 0} />{saved.length > 0 && <span className="bag-count">{saved.length}</span>}
-    </Link>
+    <button className="icon-btn" aria-label={`Search ${PRODUCTS.length} pieces`} aria-expanded={search} onClick={openSearch}><SearchIcon /></button>
     <button className="icon-btn bag-btn" aria-label={`Enquiry bag, ${count} items`} onClick={() => setOpen(true)}>
       <BagIcon />{count > 0 && <span className="bag-count">{count}</span>}
     </button>
@@ -71,7 +73,7 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
   return (
     <>
       <Announce />
-      <header ref={header} className={`nav ${menu || search ? 'nav-open' : ''}`} onMouseLeave={() => setMenu(false)}>
+      <header ref={header} className={`nav ${menu || search ? 'nav-open' : ''} ${clear ? 'nav-clear' : ''}`} onMouseLeave={() => setMenu(false)}>
         <div className="nav-row">
           <Link href="/" className="nav-logo" aria-label={`${SITE.name} home`}>
             <img src="/brand/arsha-export-llp-logo.png" alt={SITE.name} />
@@ -81,9 +83,6 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
             <button data-current={['catalog', 'shop', 'product'].includes(root) || undefined} aria-expanded={menu} aria-controls="mega" onMouseEnter={show} onClick={e => (e.detail === 0 && menu ? setMenu(false) : show())}>Products<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
             {PAGES.map(l => <Link key={l.href} href={l.href} aria-current={path === l.href ? 'page' : undefined} onMouseEnter={() => setMenu(false)}>{l.label}</Link>)}
           </nav>
-          <button className="nav-search" aria-label={`Search ${PRODUCTS.length} pieces`} aria-expanded={search} onClick={openSearch}>
-            <SearchIcon /><span>Search {PRODUCTS.length} pieces</span>
-          </button>
           <div className="nav-icons">
             <a className="icon-btn nav-call" href={tel(SITE.phone)} aria-label={`Call ${SITE.phone}`}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></svg>
@@ -99,12 +98,20 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
         {/* desktop: one panel for all products. The six ranges on the left, what the chosen one holds on the right */}
         <div id="mega" className={`mega ${menu ? 'open' : ''}`} inert={!menu}>
           <div className="mega-inner">
-            <ul className="mega-ranges">
-              {RANGES.map(r => (
-                <li key={r.id}><a href={rangeHref(r)} data-on={r === last || undefined} onMouseEnter={() => setLast(r)} onFocus={() => setLast(r)}><Hairline name={r.art} icon /><span><b>{r.name}</b><small>{r.cats.length > 1 ? `${r.cats.length} collections` : countOf(r.cats[0].slug)}</small></span></a></li>
-              ))}
-            </ul>
-            <ul key={last.id} className="mega-grid" style={{ '--n': opts.length > 5 ? 4 : opts.length } as React.CSSProperties}>
+            <div className="mega-side">
+              <ul className="mega-ranges">
+                {RANGES.map(r => (
+                  <li key={r.id}><a href={rangeHref(r)} data-on={r === last || undefined} onMouseEnter={() => setLast(r)} onFocus={() => setLast(r)}><b>{r.name}</b><small>{r.cats.length > 1 ? `${r.cats.length} collections` : countOf(r.cats[0].slug)}</small></a></li>
+                ))}
+              </ul>
+              <div className="mega-foot">
+                <Link className="btn btn-dark" href="/catalog/">Full catalog, {PRODUCTS.length} pieces</Link>
+                <p><a href="/arsha-export-catalogue.pdf" download>Download PDF</a>
+                <a href={wa(`Hi, I'd like dealer / export prices for your ${last.name.toLowerCase()} range.`)} target="_blank" rel="noopener">Get trade prices</a></p>
+              </div>
+            </div>
+            {/* up to four pictures stand in one row; more make two rows, and an odd first one takes both */}
+            <ul key={last.id} className="mega-grid" data-rows={opts.length > 4 ? 2 : 1} data-lead={(opts.length > 4 && opts.length % 2 === 1) || undefined} style={{ '--n': opts.length > 4 ? Math.ceil(opts.length / 2) : opts.length } as React.CSSProperties}>
               {opts.map(o => (
                 <li key={o.key}>
                   <a href={o.href}>{o.img ? <Slot name={o.img} art={o.art} label={false} /> : <Hairline name={o.art} className="mega-fig" />}<b>{o.name}</b></a>
@@ -112,11 +119,6 @@ export default function Nav({ photos = [] }: { photos?: string[] }) {
                 </li>
               ))}
             </ul>
-            <p className="mega-foot">
-              <Link className="btn btn-dark btn-sm" href="/catalog/">Full catalog, {PRODUCTS.length} pieces</Link>
-              <a href="/arsha-export-catalogue.pdf" download>Download catalogue (PDF)</a>
-              <a href={wa(`Hi, I'd like dealer / export prices for your ${last.name.toLowerCase()} range.`)} target="_blank" rel="noopener">Get trade prices</a>
-            </p>
           </div>
         </div>
         <div className={`mega ${search ? 'open' : ''}`} inert={!search}>

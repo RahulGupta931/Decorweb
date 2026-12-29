@@ -6,6 +6,7 @@ import { useBag } from './Bag';
 import Hairline from './Hairline';
 import Zoom from './Zoom';
 import { SaveButton } from './Saved';
+import { pieceOf } from './showroom/pieces';
 import { type Art, type Product, artOf, categoryOf, imagesOf, metric, SITE, priceLabel, refOf, wa } from '@/lib/data';
 
 const PERKS: { title: string; text: string; art: Art }[] = [
@@ -74,6 +75,7 @@ export default function ProductView({ p, compact = false }: { p: Product; compac
           <p className="buy-price">{priceLabel(p)}<span>Ref. {ref}</span></p>
         </div>
         <p className="t-body-md">{p.description}</p>
+        {pieceOf(p.slug) && <a className="link-inline" href={`/showroom/#${pieceOf(p.slug)!.id}`}>Turn it around in 3D</a>}
 
         <div className="opt">
           <h3>Finish <span>{finish}</span></h3>

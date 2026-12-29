@@ -1,0 +1,52 @@
+/* The 3D showroom: one screen under the header. The WhatsApp bubble would cover the finishes; Enquire in the header opens the same chat. Colours, type and buttons are the site's own (globals.css). */
+body:has(.room3d) .wa-float { display: none; }
+@property --tone { syntax: '<color>'; inherits: true; initial-value: #77716f; }
+.room3d { --word: color-mix(in oklab, color-mix(in oklab, var(--tone) 60%, #96866f) 48%, var(--canvas-soft)); position: relative; height: calc(100svh - var(--above, 100px)); min-height: 600px; max-height: 1300px; overflow: clip; isolation: isolate; background: var(--canvas-soft); user-select: none; transition: --tone .9s var(--ease); }
+.room3d > canvas { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+.room3d > canvas:active { cursor: grabbing; }
+.r3-word { position: absolute; inset: 0; display: grid; justify-content: center; align-content: start; padding-top: 72px; pointer-events: none; }
+.r3-word p { display: flex; font: 600 300px/.78 var(--cond); text-transform: uppercase; color: var(--word); white-space: nowrap; }
+.r3-word span { display: block; overflow: clip; padding: .03em 0 .02em; } .r3-word i { display: block; font-style: normal; }
+.r3-names { position: absolute; z-index: 2; top: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 28px; }
+.room3d :is(.r3-names, .r3-views) button { min-height: 44px; color: var(--body); white-space: nowrap; transition: color .2s; }
+.room3d :is(.r3-names, .r3-views) button:is(:hover:enabled, [aria-pressed=true]) { color: var(--ink); }
+.room3d :is(.r3-names, .r3-views) [aria-pressed=true] { text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 2px; text-decoration-color: var(--link); }
+.room3d button:disabled { opacity: .5; cursor: default; }
+.r3-step { position: absolute; z-index: 2; top: 45%; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: var(--canvas); box-shadow: 0 1px 0 var(--hairline); transition: transform .3s var(--ease); }
+.r3-step:active { transform: scale(.95); } .r3-prev { left: 28px; } .r3-next { right: 28px; } .r3-prev svg { rotate: 180deg; }
+.r3-dock { position: absolute; z-index: 2; inset: auto 0 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px) minmax(0, 1fr); align-items: end; gap: 28px; padding: 0 36px 24px; pointer-events: none; }
+.r3-dock > * > * { pointer-events: auto; }
+.r3-dock::before { content: ''; position: absolute; z-index: -1; inset: -20px 0 0; background: var(--canvas-soft); transform: translateY(101%); transition: transform .7s var(--ease); }
+.room3d[data-view=near] .r3-dock::before { transform: none; }
+.room3d::before { content: ''; position: absolute; z-index: 2; inset: 0 0 auto; height: 68px; background: var(--canvas-soft); transform: translateY(-101%); transition: transform .7s var(--ease); }
+.room3d[data-view=near]::before { transform: none; }
+.r3-info h2 { max-width: 13em; font: 600 clamp(26px, 2.3vw, 34px)/1 var(--cond); text-transform: uppercase; text-wrap: balance; }
+.r3-info p { margin-top: 6px; color: var(--body); }
+.r3-act { display: flex; align-items: center; gap: 18px; margin-top: 14px; white-space: nowrap; }
+.r3-look input { appearance: none; display: block; width: 100%; height: 44px; background: none; cursor: ew-resize; }
+.r3-look input::-webkit-slider-runnable-track { height: 20px; background: repeating-linear-gradient(90deg, var(--mute) 0 1px, transparent 1px calc((100% - 1px) / 36)) center / 100% 8px no-repeat; }
+.r3-look input::-moz-range-track { height: 20px; background: repeating-linear-gradient(90deg, var(--mute) 0 1px, transparent 1px calc((100% - 1px) / 36)) center / 100% 8px no-repeat; }
+.r3-look input::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); }
+.r3-look input::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--ink); }
+.r3-views { display: flex; justify-content: center; gap: 0 18px; }
+.r3-finish { justify-self: end; width: min(100%, 290px); }
+.r3-finish > p { color: var(--body); } .r3-finish b { font-weight: 600; color: var(--ink); margin-right: 6px; }
+.r3-finish > div { display: flex; gap: 10px; margin: 10px 0 12px; }
+.r3-finish button { position: relative; width: 48px; height: 48px; border-radius: 6px; background-size: cover; background-blend-mode: multiply; box-shadow: inset 0 0 0 1px rgb(31 27 22 / .14); }
+.r3-finish button[aria-pressed=true]::after { content: ''; position: absolute; inset: auto 0 -7px; height: 2px; background: var(--link); }
+.r3-finish small { display: block; font: 400 14px/19px var(--font); color: var(--body); text-wrap: pretty; }
+.r3-wait, .r3-photo { position: absolute; z-index: 1; left: 50%; top: 45%; translate: -50% -50%; text-align: center; color: var(--body); }
+.r3-photo img { height: min(44svh, 80vw); margin: 0 auto 12px; border-radius: var(--r-md); }
+@media (max-width: 1180px) and (min-width: 900px) { .r3-dock { grid-template-columns: minmax(0, 1fr) minmax(0, 300px) minmax(0, 250px); padding-inline: 24px; } .r3-views { flex-wrap: wrap; gap: 0 14px; } .room3d .r3-views button { min-height: 34px; } .r3-act { gap: 12px; } .r3-info .share-btn { display: none; } }
+@media (max-width: 899px) {
+  .room3d { height: calc(100svh - var(--above, 120px) - 62px); min-height: 540px; }
+  .r3-names { top: 4px; padding: 0 20px; justify-content: space-between; gap: 8px; max-width: 480px; margin: auto; } .r3-names button { font-size: 16px; }
+  .r3-word { padding-top: 62px; } .r3-step { display: none; }
+  .r3-dock { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 20px 12px; }
+  .r3-look { order: 1; } .r3-finish { order: 2; width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 12px; } .r3-info { order: 3; }
+  .r3-finish > div { margin: 4px 0 10px; } .r3-finish button { width: 44px; height: 40px; } .r3-finish small { display: none; }
+  .r3-views { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: -6px -20px 0; padding: 0 20px; gap: 22px; }
+  .r3-info h2 { max-width: none; font-size: 22px; } .r3-info p { margin-top: 2px; font-size: 15px; line-height: 20px; } .r3-act { margin-top: 10px; justify-content: space-between; gap: 10px; font-size: 15px; } .r3-act .btn { padding-inline: 14px; font-size: 15px; }
+}
+@media (max-width: 359px) { .r3-act .share-btn { display: none; } }
+@media (prefers-reduced-motion: reduce) { .room3d, .room3d *, .room3d ::before { transition-duration: .001s !important; } }

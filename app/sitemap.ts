@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     page('/', 1),
     page('/catalog/', 0.9),
+    page('/showroom/', 0.8),
     ...CATEGORIES.map(c => page(`/shop/${c.slug}/`, 0.8)),
     ...PRODUCTS.map(p => page(`/product/${p.slug}/`, 0.7)),
     page('/trade/', 0.8),
